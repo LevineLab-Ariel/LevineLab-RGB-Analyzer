@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LevineLab RGB Analyzer</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #edf2f7;
+      --surface: #ffffff;
+      --surface-soft: #f5f8fc;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d9e0ea;
+      --blue: #245fb5;
+      --blue-soft: #eaf2ff;
+      --green: #138a52;
+      --green-soft: #e8f7ef;
+      --amber: #b7791f;
+      --amber-soft: #fff4df;
+      --red: #c93434;
+      --red-soft: #fff0f0;
+      --slate: #263447;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      min-height: 34px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      padding: 7px 8px;
+      min-height: 34px;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      min-height: 0;
+    }
+
+    .app {
+      width: min(1260px, 100%);
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px minmax(360px, 1fr) 360px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 12px;
+    }
+
+    .stack { display: grid; gap: 10px; }
+    .tight { display: grid; gap: 7px; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .label {
+      display: grid;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: #e5ebf3;
+      border-radius: 8px;
+    }
+
+    .segmented button {
+      background: transparent;
+      color: #445269;
+      min-height: 32px;
+      font-size: 12px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--blue);
+      box-shadow: 0 1px 4px rgba(20, 32, 50, 0.12);
+    }
+
+    .mode-panel {
+      display: none;
+    }
+
+    .mode-panel.active {
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-slate { background: var(--slate); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-soft { background: #e7edf5; color: var(--slate); }
+    .btn-red { background: var(--red); color: #fff; }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      flex: 0 0 14px;
+    }
+
+    .model-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--surface-soft);
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .cal-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 8px;
+      background: var(--surface-soft);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .full-capture-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) minmax(120px, 1fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .full-range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr minmax(96px, 0.9fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .point-row {
+      display: grid;
+      grid-template-columns: 78px minmax(98px, 1fr) minmax(120px, 1.15fr);
+      gap: 8px;
+      align-items: end;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      background: var(--surface-soft);
+    }
+
+    .point-status {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .point-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 31px;
+    }
+
+    .slots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .slot-pill {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      display: inline-block;
+    }
+
+    .slot-pill.filled { background: #10b981; }
+
+    .mini-stat {
+      color: var(--muted);
+      font-size: 11px;
+      min-height: 14px;
+    }
+
+    .mini-stat.warn {
+      color: #7a4b00;
+      font-weight: 800;
+    }
+
+    .model-active { border-color: #8ab4ff; background: var(--blue-soft); }
+
+    .model-warn { border-color: #efca86; background: var(--amber-soft); }
+
+    .model-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .model-primary {
+      font-size: 12px;
+    }
+
+    .model-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .model-meta b {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .equation-param-row {
+      display: grid;
+      grid-template-columns: minmax(122px, 1.05fr) 1fr 1fr;
+      gap: 8px;
+    }
+
+    .equation-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.85fr minmax(110px, 0.9fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .canvas-panel {
+      min-height: 610px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: 430px;
+      background: #121826;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .canvas-wrap:active { cursor: grabbing; }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .roi {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--roi-size, 60px);
+      height: var(--roi-size, 60px);
+      transform: translate(-50%, -50%);
+      border: 2px solid #ff4f4f;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.26);
+      pointer-events: none;
+    }
+
+    .roi:after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      background: #ff4f4f;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #a9b4c5;
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .telemetry {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .signal-type-tag {
+      margin-left: 3px;
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .metric > span {
+      font-size: 15px;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .metric small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .rgb-table {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-items: center;
+      align-items: baseline;
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+      row-gap: 2px;
+      column-gap: 12px;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rgb-value {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .rgb-sd-value {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .rgb-sd-label {
+      position: absolute;
+      left: clamp(0px, calc(16.667% - 36px), 22px);
+      bottom: 0.02em;
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .metric .signal-value {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric .signal-sd {
+      display: block;
+      margin-top: 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rgb-empty {
+      display: inline-block;
+      width: 24px;
+      height: 1em;
+      position: relative;
+    }
+
+    .rgb-empty::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0.18em;
+      width: 22px;
+      height: 2px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.62;
+      transform: translateX(-50%);
+    }
+
+    .channel-red { color: #c83232; }
+    .channel-green { color: #168456; }
+    .channel-blue { color: #2864d8; }
+    .channel-sep {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric small.channel-red { color: #c83232; }
+    .metric small.channel-green { color: #168456; }
+    .metric small.channel-blue { color: #2864d8; }
+    .metric .signal-sd.channel-red { color: #c83232; }
+    .metric .signal-sd.channel-green { color: #168456; }
+    .metric .signal-sd.channel-blue { color: #2864d8; }
+
+    .rgb-bars {
+      margin: -4px 12px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .rgb-bars summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      list-style: none;
+      padding: 6px 9px;
+      background: var(--surface-soft);
+      color: var(--slate);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .rgb-bars summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 120ms ease;
+      flex: 0 0 auto;
+      margin-left: 2px;
+      margin-top: -2px;
+    }
+
+    .rgb-bars[open] summary::after {
+      transform: rotate(-135deg);
+      margin-top: 3px;
+    }
+
+    .rgb-bars summary::-webkit-details-marker { display: none; }
+
+    .rgb-bars summary span:last-child {
+      margin-left: auto;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .rgb-bars-body {
+      display: grid;
+      gap: 5px;
+      padding: 7px 9px 8px;
+    }
+
+    .rgb-bar-row {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr) 44px;
+      gap: 7px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .rgb-bar-name {
+      font-weight: 900;
+      color: var(--slate);
+    }
+
+    .rgb-bar-name.red { color: #c83232; }
+    .rgb-bar-name.green { color: #168456; }
+    .rgb-bar-name.blue { color: #2864d8; }
+
+    .rgb-track {
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e9eef5;
+      box-shadow: inset 0 0 0 1px rgba(120, 134, 154, 0.18);
+    }
+
+    .rgb-fill {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      transition: width 120ms ease;
+    }
+
+    .rgb-fill.red { background: linear-gradient(90deg, #f5b5b5, #e03b3b); }
+    .rgb-fill.green { background: linear-gradient(90deg, #aee8c8, #16945e); }
+    .rgb-fill.blue { background: linear-gradient(90deg, #aec8ff, #2864e8); }
+    .rgb-fill.signal { background: linear-gradient(90deg, #c8d5e6, #24364d); }
+    .rgb-fill.signal.red { background: linear-gradient(90deg, #f5b5b5, #e03b3b); }
+    .rgb-fill.signal.green { background: linear-gradient(90deg, #aee8c8, #16945e); }
+    .rgb-fill.signal.blue { background: linear-gradient(90deg, #aec8ff, #2864e8); }
+
+    .rgb-bar-value {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .rgb-bar-value.channel-red { color: #c83232; }
+    .rgb-bar-value.channel-green { color: #168456; }
+    .rgb-bar-value.channel-blue { color: #2864d8; }
+
+    .qc {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin: 0 12px 12px;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+      background: var(--green-soft);
+      color: #115f3d;
+      border: 1px solid #a9dfc1;
+    }
+
+    .qc.warn {
+      background: var(--amber-soft);
+      color: #7a4b00;
+      border-color: #efca86;
+    }
+
+    .qc.bad {
+      background: var(--red-soft);
+      color: #8b1717;
+      border-color: #f1a4a4;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .table-details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .table-details summary {
+      cursor: pointer;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--slate);
+      background: var(--surface-soft);
+      list-style: none;
+    }
+
+    .table-details summary::-webkit-details-marker { display: none; }
+
+    .table-details .table-wrap {
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+
+    .table-details table {
+      font-size: 11px;
+    }
+
+    .table-details th,
+    .table-details td {
+      padding: 4px 6px;
+      line-height: 1.2;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #fff;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 7px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .sample-summary {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-soft);
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .sample-fields,
+    .sample-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sample-result {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .result-cell {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px;
+    }
+
+    .result-cell.warn {
+      border-color: #efca86;
+      background: var(--amber-soft);
+    }
+
+    .result-cell b {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .result-cell span {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .method-note {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.45;
+      text-align: justify;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+
+    .flag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--green-soft);
+      color: #14623f;
+    }
+
+    .flag.warn { background: var(--amber-soft); color: #7a4b00; }
+    .flag.bad { background: var(--red-soft); color: #8b1717; }
+
+    .hidden { display: none !important; }
+    .toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .roi-control { display: grid; }
+    .compact-note { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .panel-accent { border-left: 3px solid var(--blue); padding-left: 8px; }
+    .profile-row { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 8px; }
+    .recovery-panel { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface-soft); }
+    .recovery-extra { display: none; gap: 8px; }
+    .recovery-extra.visible { display: grid; }
+    .mini-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .mini-actions button { min-height: 27px; font-size: 11px; padding: 4px 9px; }
+    .session-status { font-size: 10px; color: var(--muted); }
+
+    details.advanced {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-soft);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    details.advanced summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      padding: 4px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--slate);
+      list-style: none;
+      line-height: 1.15;
+    }
+
+    details.advanced summary::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 120ms ease;
+      flex: 0 0 auto;
+      margin-top: -2px;
+    }
+
+    details.advanced[open] summary::after {
+      transform: rotate(-135deg);
+      margin-top: 3px;
+    }
+
+    details.advanced summary::-webkit-details-marker { display: none; }
+
+    .advanced-body {
+      border-top: 1px solid var(--line);
+      padding: 5px 6px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .advanced-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .advanced .label {
+      font-size: 9.5px;
+      gap: 2px;
+      line-height: 1.1;
+    }
+
+    .advanced input {
+      min-height: 24px;
+      padding: 3px 5px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 1080px) {
+      .grid { grid-template-columns: 1fr; }
+      .calibration-panel { order: -3; }
+      .canvas-panel { min-height: 0; order: -2; }
+      .samples-panel { order: -1; }
+      .canvas-wrap { height: 360px; }
+      .telemetry { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+    }
+
+    @media (max-width: 560px) {
+      .app { padding: 8px; }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .brand {
+        display: grid;
+        gap: 2px;
+        flex: 1 1 210px;
+      }
+      h1 { font-size: 18px; white-space: nowrap; }
+      .subtitle { display: none; }
+      #resetAllBtn { min-height: 30px; padding: 5px 8px; font-size: 12px; }
+      .segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .row, .row-3 { grid-template-columns: 1fr; }
+      .advanced-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .settings-row { grid-template-columns: 1fr 1fr; }
+      .range-row,
+      .sample-fields,
+      .sample-actions,
+      .sample-result { grid-template-columns: 1fr 1fr; }
+      .sample-result { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .profile-row { grid-template-columns: 1fr 1fr; }
+      .equation-param-row { grid-template-columns: 0.95fr 1fr 1fr; }
+      .equation-action-row { grid-template-columns: 1fr 1fr 0.8fr minmax(88px, 0.8fr); }
+      .full-capture-row { grid-template-columns: minmax(100px, 1fr) minmax(112px, 1fr); }
+      .full-range-row { grid-template-columns: 1fr 1fr 84px; }
+      .point-row { grid-template-columns: 68px 92px minmax(95px, 1fr); gap: 6px; padding: 7px; }
+      .point-row .label { gap: 3px; }
+      .point-row button { padding-left: 6px; padding-right: 6px; }
+      .toolbar { grid-template-columns: 1fr 1fr; padding: 8px; }
+      .canvas-wrap { height: 250px; }
+      .panel-header { padding: 8px 10px; }
+      .panel-body { padding: 9px; }
+      .stack { gap: 8px; }
+      .telemetry { padding: 8px; gap: 6px; }
+      .metric { padding: 6px; }
+      .metric b { font-size: 10px; margin-bottom: 3px; }
+      .metric > span { font-size: 13px; }
+      .metric small { font-size: 9px; }
+      .rgb-bars { margin: -2px 8px 8px; }
+      .rgb-bars summary { padding: 5px 7px; font-size: 10px; }
+      .rgb-bars-body { gap: 4px; padding: 6px 7px 7px; }
+      .rgb-bar-row { grid-template-columns: 48px minmax(0, 1fr) 38px; gap: 6px; font-size: 10px; }
+      .rgb-track { height: 7px; }
+      .result-cell { padding: 6px; }
+      .result-cell b { font-size: 9px; margin-bottom: 2px; }
+      .result-cell span { font-size: 12px; }
+      .qc { margin: 0 8px 8px; padding: 7px; font-size: 11px; }
+      button { min-height: 31px; font-size: 12px; }
+      input, select { min-height: 31px; padding: 6px 7px; }
+      table { font-size: 11px; }
+      th, td { padding: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>LevineLab RGB Analyzer</h1>
+        <span class="subtitle">Image-based chemical sensing analysis · v1.0</span>
+      </div>
+      <button class="btn-soft" id="resetAllBtn" type="button">Reset session</button>
+    </div>
+
+    <div class="grid">
+      <section class="panel calibration-panel">
+        <div class="panel-header">
+          <h2>Calibration Model</h2>
+          <span class="flag" id="modelFlag">No model</span>
+        </div>
+        <div class="panel-body stack">
+          <div class="profile-row">
+            <label class="label">Sensor profile
+              <select id="sensorProfile">
+                <option value="hg" selected>Amiloride–Hg(II)</option>
+                <option value="fe">Fe(III) legacy</option>
+                <option value="custom">Custom / general</option>
+              </select>
+            </label>
+            <label class="label">Concentration unit
+              <input id="concentrationUnit" value="µM" placeholder="µM, mM, mg/L...">
+            </label>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Calibration mode">
+            <button class="active" type="button" data-mode="equation">Equation</button>
+            <button type="button" data-mode="standards">Measured standards</button>
+          </div>
+
+          <div class="row settings-row">
+            <label class="label">Sensor name
+              <input id="sensorName" placeholder="optional">
+            </label>
+            <label class="label">Signal
+              <select id="signalType">
+                <option value="avgRGB">Average RGB</option>
+                <option value="luma">Luma Y</option>
+                <option value="r" selected>R channel</option>
+                <option value="g">G channel</option>
+                <option value="b">B channel</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="mode-panel active" id="mode-equation">
+            <label class="label">Equation text
+              <input id="equationText" value="Y = -0.9433C + 125.681" readonly>
+            </label>
+            <div class="equation-param-row">
+              <label class="label">Model
+                <select id="eqModel">
+                  <option value="linear" selected>Linear: C = (Y - b) / k</option>
+                </select>
+              </label>
+              <label class="label">Slope, k
+                <input type="number" id="eqSlope" value="-0.9433375" step="0.0001">
+              </label>
+              <label class="label">Intercept, b
+                <input type="number" id="eqIntercept" value="125.68075" step="0.001">
+              </label>
+            </div>
+            <div class="equation-action-row">
+              <label class="label">C range min
+                <input type="number" id="eqMin" value="0" step="0.01">
+              </label>
+              <label class="label">C range max
+                <input type="number" id="eqMax" value="80" step="0.01">
+              </label>
+              <label class="label">R2, optional
+                <input type="number" id="eqR2" value="0.9873" placeholder="report only" step="0.0001">
+              </label>
+              <button class="btn-primary" type="button" id="activateEquation">Activate</button>
+            </div>
+          </div>
+
+          <div class="mode-panel" id="mode-standards">
+            <div class="full-capture-row">
+              <label class="label">Standard C
+                <input type="number" id="stdConc" value="0" step="0.01">
+              </label>
+              <button class="btn-primary btn-icon" type="button" id="captureStandard">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M4 12h3"/><path d="M17 12h3"/><path d="M12 4v3"/><path d="M12 17v3"/></svg>
+                Capture standard
+              </button>
+            </div>
+            <div class="full-range-row">
+              <label class="label">C range min
+                <input type="number" id="fullMin" value="0" step="0.01">
+              </label>
+              <label class="label">C range max
+                <input type="number" id="fullMax" value="10" step="0.01">
+              </label>
+              <button class="btn-soft btn-icon" type="button" id="clearStandards">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                Clear
+              </button>
+            </div>
+            <div class="cal-status">
+              <span id="fullCurveStatus">No standards captured.</span>
+              <span class="mono" id="fullCurveLevels">0 levels</span>
+            </div>
+            <details class="table-details">
+              <summary>Standard table</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>C</th><th>n</th><th>Mean signal</th><th>RSD</th><th>Flag</th></tr>
+                  </thead>
+                  <tbody id="standardRows">
+                    <tr><td colspan="5">No standards captured.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <button class="btn-green btn-icon" type="button" id="fitStandards">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M6 16l4-4 3 3 6-8"/></svg>
+              Fit calibration model
+            </button>
+          </div>
+
+          <div class="compact-note">Amiloride–Hg(II) preset: R = −0.9433375C + 125.68075 (0–80 µM). Select Original image pixels for source-image measurements.</div>
+          <div class="model-box" id="activeModelBox">
+            <div class="model-line model-primary"><b>Active</b><span class="mono" id="activeEquation">None</span></div>
+            <div class="model-meta">
+              <span>Range <b id="activeRange">-</b></span>
+              <span>Mode <b id="activeMode">-</b></span>
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary>Advanced calibration QC</summary>
+            <div class="advanced-body">
+              <div class="advanced-row">
+                <label class="label">ROI SD warning
+                  <input type="number" id="spatialLimit" value="40" step="1">
+                </label>
+                <label class="label">Calibration RSD warning (%)
+                  <input type="number" id="calRsdLimit" value="15" step="1">
+                </label>
+                <label class="label">Sample RSD warning (%)
+                  <input type="number" id="rsdLimit" value="25" step="1">
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel canvas-panel">
+        <div class="panel-header">
+          <h2>Image ROI</h2>
+          <span class="flag" id="imageFlag">No image</span>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="canvas"></canvas>
+          <div class="roi" id="roiBox"></div>
+          <div class="placeholder" id="placeholder">Upload an image, then pan or zoom until the spot is centered.</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn-primary btn-icon" type="button" id="uploadBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            Upload image
+          </button>
+          <button class="btn-soft btn-icon" type="button" id="fitImageBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            Fit image
+          </button>
+          <button class="btn-soft btn-icon" type="button" id="centerSpotBtn" title="Click a paper spot to center it">Center spot</button>
+        </div>
+        <div class="panel-body tight" style="padding-top: 8px; padding-bottom: 8px;">
+          <div class="row">
+            <label class="label">ROI measurement
+              <select id="roiMode">
+                <option value="source" selected>Original image pixels</option>
+                <option value="display">Displayed canvas pixels (legacy)</option>
+              </select>
+            </label>
+            <label class="label roi-control">ROI side (px)
+              <input type="number" id="roiSize" value="40" min="10" max="180" step="2">
+            </label>
+          </div>
+          <div class="compact-note" id="roiDescription">40 × 40 pixels from the original photo. Center spot mode helps position the ROI.</div>
+        <div class="compact-note" id="decodeStatus" role="status" aria-live="polite">Decoder: waiting for image.</div>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" class="hidden">
+        <div class="telemetry">
+          <div class="metric"><b>RGB</b><div class="rgb-table"><span id="rgbRMean" class="rgb-value channel-red rgb-empty"></span><span id="rgbGMean" class="rgb-value channel-green rgb-empty"></span><span id="rgbBMean" class="rgb-value channel-blue rgb-empty"></span><span class="rgb-sd-label">SD</span><span id="rgbRSd" class="rgb-sd-value channel-red rgb-empty"></span><span id="rgbGSd" class="rgb-sd-value channel-green rgb-empty"></span><span id="rgbBSd" class="rgb-sd-value channel-blue rgb-empty"></span></div></div>
+          <div class="metric"><b>Signal<span id="signalTypeTag" class="signal-type-tag">(Avg RGB)</span></b><span id="signalMean" class="signal-value">-</span><small id="signalSd" class="signal-sd">SD -</small></div>
+        </div>
+        <details class="rgb-bars">
+          <summary><span>RGB bars</span><span class="mono">0-255</span></summary>
+          <div class="rgb-bars-body">
+            <div class="rgb-bar-row">
+              <b class="rgb-bar-name red">R</b>
+              <div class="rgb-track"><span class="rgb-fill red" id="barRFill"></span></div>
+              <span class="rgb-bar-value channel-red" id="barRVal">-</span>
+            </div>
+            <div class="rgb-bar-row">
+              <b class="rgb-bar-name green">G</b>
+              <div class="rgb-track"><span class="rgb-fill green" id="barGFill"></span></div>
+              <span class="rgb-bar-value channel-green" id="barGVal">-</span>
+            </div>
+            <div class="rgb-bar-row">
+              <b class="rgb-bar-name blue">B</b>
+              <div class="rgb-track"><span class="rgb-fill blue" id="barBFill"></span></div>
+              <span class="rgb-bar-value channel-blue" id="barBVal">-</span>
+            </div>
+            <div class="rgb-bar-row">
+              <b class="rgb-bar-name" id="barSignalName">Signal</b>
+              <div class="rgb-track"><span class="rgb-fill signal" id="barSignalFill"></span></div>
+              <span class="rgb-bar-value" id="barSignalVal">-</span>
+            </div>
+          </div>
+        </details>
+        <div class="qc" id="roiQc">
+          <span>ROI status: waiting for image.</span>
+          <span class="mono">-</span>
+        </div>
+      </section>
+
+      <section class="panel samples-panel">
+        <div class="panel-header">
+          <h2>Unknown Samples</h2>
+          <span class="flag" id="sampleFlag">n=0</span>
+        </div>
+        <div class="panel-body stack">
+          <div class="recovery-panel">
+            <label class="label">Recovery calculation
+              <select id="recoveryMethod">
+                <option value="direct">Direct: measured / reference</option>
+                <option value="blank" selected>Blank-corrected: (spiked − blank) / added</option>
+              </select>
+            </label>
+            <div class="recovery-extra visible" id="blankRecoveryOptions">
+              <div class="row">
+                <label class="label">Measurement type
+                  <select id="sampleRole">
+                    <option value="spiked">Spiked / unknown sample</option>
+                    <option value="blank">Unspiked matrix blank</option>
+                  </select>
+                </label>
+                <label class="label">Saved blank group
+                  <select id="blankGroup"><option value="">Select matching blank...</option></select>
+                </label>
+              </div>
+              <div class="compact-note">Store three readings for each unspiked water sample first. Then select that saved blank for the corresponding spiked sample. Negative apparent blank concentrations are kept for correction.</div>
+            </div>
+          </div>
+          <div class="sample-fields">
+            <label class="label">Sample ID
+              <input id="sampleId" value="Sample 1">
+            </label>
+            <label class="label"><span id="referenceConcLabel">Added C (µM)</span>
+              <input type="number" id="referenceConc" placeholder="enter added concentration" step="0.001">
+            </label>
+          </div>
+          <div class="sample-actions">
+            <button class="btn-green btn-icon" type="button" id="captureSample">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15A8 8 0 1 0 9 19.4"/><path d="M15 19h6"/><path d="M18 16v6"/></svg>
+              Capture
+            </button>
+            <button class="btn-amber btn-icon" type="button" id="storeGroup">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+              Store
+            </button>
+          </div>
+          <div class="sample-summary">
+            <div class="sample-result">
+              <div class="result-cell" id="groupConcCell"><b>Apparent C</b><span id="groupConc">-</span></div>
+              <div class="result-cell"><b>SD / RSD</b><span id="groupPrecision">-</span></div>
+              <div class="result-cell"><b>Recovery</b><span id="groupAgreement">-</span></div>
+            </div>
+            <div class="compact-note panel-accent" id="correctionDetails">Choose or store a water-sample blank to calculate corrected recovery.</div>
+            <div id="groupFlags" class="tight"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Signal</th><th>Conc.</th><th>ROI SD</th><th>Flag</th></tr>
+              </thead>
+              <tbody id="spotRows">
+                <tr><td colspan="5">No spots captured.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sample-actions">
+            <button class="btn-soft btn-icon" type="button" id="clearCurrentGroup">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              Clear current
+            </button>
+            <button class="btn-red btn-icon" type="button" id="clearAllGroups">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              Clear logs
+            </button>
+          </div>
+
+          <div class="row">
+            <button class="btn-slate btn-icon" type="button" id="copyTsv">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy TSV
+            </button>
+            <button class="btn-slate btn-icon" type="button" id="downloadReport">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+              Download report (.xlsx)
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Group</th><th>Type</th><th>n</th><th>Mean C</th><th>SD</th><th>Blank C</th><th>Corrected C</th><th>Recovery (%)</th></tr>
+              </thead>
+              <tbody id="storedRows">
+                <tr><td colspan="8">No stored groups.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="advanced">
+            <summary>Session backup and restore</summary>
+            <div class="advanced-body tight">
+              <div class="sample-actions">
+                <button class="btn-soft" id="exportSession" type="button">Export session (.json)</button>
+                <button class="btn-soft" id="importSessionBtn" type="button">Import session (.json)</button>
+              </div>
+              <input type="file" id="importSessionFile" accept="application/json,.json" class="hidden">
+              <div class="session-status" id="sessionStatus">Measurements are also saved locally in this browser (without image files).</div>
+            </div>
+          </details>
+          <div class="method-note">
+            <b>Scope:</b> This general-purpose analyzer derives <b>apparent analyte-equivalent concentrations</b> from image RGB signals using a user-validated calibration model. Out-of-range estimates and negative apparent concentrations are flagged but retained. It is a research screening aid, not a replacement for validated instrumental analysis. Images remain in your browser and are not uploaded to a server by this HTML page.
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const state = {
+      mode: "equation",
+      image: null,
+      imageLoaded: false,
+      scale: 1,
+      x: 0,
+      y: 0,
+      dragging: false,
+      dragX: 0,
+      dragY: 0,
+      lastPinch: 0,
+      live: null,
+      model: null,
+      standards: [],
+      currentSpots: [],
+      storedGroups: [],
+      groupCounter: 0,
+      centerSpotMode: false,
+      rawPixels: null,
+      lastROI: null
+    };
+
+    const el = (id) => document.getElementById(id);
+    const canvas = el("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const wrap = el("canvasWrap");
+
+    function mean(values) {
+      return values.reduce((sum, v) => sum + v, 0) / values.length;
+    }
+
+    function sd(values) {
+      if (values.length < 2) return 0;
+      const m = mean(values);
+      return Math.sqrt(values.reduce((sum, v) => sum + Math.pow(v - m, 2), 0) / (values.length - 1));
+    }
+
+    function rsd(values) {
+      const m = mean(values);
+      return m === 0 ? 0 : sd(values) / Math.abs(m) * 100;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+    }
+
+    function fmt(value, digits = 3) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "-";
+      return Number(value).toFixed(digits);
+    }
+
+    function selectedSignalMeta() {
+      const type = el("signalType").value;
+      if (type === "r") return { label: "R", shortLabel: "R" };
+      if (type === "g") return { label: "G", shortLabel: "G" };
+      if (type === "b") return { label: "B", shortLabel: "B" };
+      if (type === "luma") return { label: "Luma Y", shortLabel: "Luma" };
+      return { label: "Average RGB", shortLabel: "Avg RGB" };
+    }
+
+    function signalFromSnapshot(snap) {
+      if (!snap) return null;
+      const type = el("signalType").value;
+      const meta = selectedSignalMeta();
+      if (type === "r") return { mean: snap.rMean, sd: snap.rSD, label: meta.label };
+      if (type === "g") return { mean: snap.gMean, sd: snap.gSD, label: meta.label };
+      if (type === "b") return { mean: snap.bMean, sd: snap.bSD, label: meta.label };
+      if (type === "luma") return { mean: snap.lumaMean, sd: snap.lumaSD, label: meta.label };
+      return { mean: snap.avgRGBMean, sd: snap.avgRGBSD, label: meta.label };
+    }
+
+    function maxSpatialSD(snap) {
+      return Math.max(snap.rSD, snap.gSD, snap.bSD, snap.avgRGBSD, snap.lumaSD);
+    }
+
+    function concentrationFromSignal(y) {
+      if (!state.model || state.model.k === 0) return null;
+      return (y - state.model.b) / state.model.k;
+    }
+
+    function currentQcFlag(snap) {
+      if (!snap) return { level: "bad", text: "No ROI data" };
+      const limit = Number(el("spatialLimit").value);
+      const maxSd = maxSpatialSD(snap);
+      if (maxSd > limit) return { level: "warn", text: "High ROI SD" };
+      return { level: "ok", text: "OK" };
+    }
+
+    function channelClass(label) {
+      if (label === "R") return "channel-red";
+      if (label === "G") return "channel-green";
+      if (label === "B") return "channel-blue";
+      return "";
+    }
+
+    function channelFillClass(label) {
+      if (label === "R") return "red";
+      if (label === "G") return "green";
+      if (label === "B") return "blue";
+      return "";
+    }
+
+    function setRgbGridValue(id, value, digits) {
+      const node = el(id);
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        node.textContent = "";
+        node.classList.add("rgb-empty");
+        return;
+      }
+      node.classList.remove("rgb-empty");
+      node.textContent = fmt(value, digits);
+    }
+
+    function setIntensityBar(fillId, valueId, value) {
+      const fill = el(fillId);
+      const valueNode = el(valueId);
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        fill.style.width = "0%";
+        fill.setAttribute("aria-valuenow", "0");
+        valueNode.textContent = "-";
+        return;
+      }
+      const clamped = Math.max(0, Math.min(255, Number(value)));
+      fill.style.width = (clamped / 255 * 100).toFixed(1) + "%";
+      fill.setAttribute("aria-valuenow", clamped.toFixed(1));
+      valueNode.textContent = fmt(value, 1);
+    }
+
+    function updateRgbBars(snap, sig) {
+      setIntensityBar("barRFill", "barRVal", snap ? snap.rMean : null);
+      setIntensityBar("barGFill", "barGVal", snap ? snap.gMean : null);
+      setIntensityBar("barBFill", "barBVal", snap ? snap.bMean : null);
+      const signalName = el("barSignalName");
+      const shortLabel = sig && sig.label === "Average RGB" ? "Avg RGB" : sig && sig.label === "Luma Y" ? "Luma" : sig ? sig.label : "Signal";
+      const fillClass = sig ? channelFillClass(sig.label) : "";
+      const textClass = sig ? channelClass(sig.label) : "";
+      signalName.textContent = shortLabel;
+      signalName.title = sig ? sig.label : "Signal";
+      signalName.className = "rgb-bar-name" + (fillClass ? " " + fillClass : "");
+      el("barSignalFill").className = "rgb-fill signal" + (fillClass ? " " + fillClass : "");
+      el("barSignalVal").className = "rgb-bar-value" + (textClass ? " " + textClass : "");
+      setIntensityBar("barSignalFill", "barSignalVal", sig ? sig.mean : null);
+    }
+
+    function setFlag(node, text, level = "ok") {
+      node.className = "flag" + (level === "warn" ? " warn" : level === "bad" ? " bad" : "");
+      node.textContent = text;
+    }
+
+    const SESSION_KEY = "levinelab_rgb_test_A_v1";
+    const PROFILE_CONFIG = {
+      hg: { name: "Amiloride–Hg(II)", unit: "µM", signal: "r", k: -0.9433375, b: 125.68075, min: 0, max: 80, r2: 0.9873, recovery: "blank", roi: "source", roiSize: 40 },
+      fe: { name: "Fe(III) paper sensor", unit: "mM", signal: "avgRGB", k: -4.2120, b: 82.561, min: 0, max: 10, r2: null, recovery: "direct", roi: "display", roiSize: 60 },
+      custom: { name: "Custom sensor", unit: "µM", signal: "r", k: -1, b: 100, min: 0, max: 100, r2: null, recovery: "direct", roi: "display", roiSize: 60 }
+    };
+
+    function activeSignature() {
+      if (!state.model) return null;
+      return [state.model.k, state.model.b, state.model.signalType, state.model.unit].join("|");
+    }
+
+    function currentRecoveryMethod() { return el("recoveryMethod").value; }
+    function currentSampleRole() { return currentRecoveryMethod() === "blank" ? el("sampleRole").value : "sample"; }
+    function storedBlankGroups() { return state.storedGroups.filter(g => g.role === "blank" && g.calibrationSignature === activeSignature()); }
+
+    function refreshBlankGroups(preferredId = null) {
+      const select = el("blankGroup");
+      const previous = preferredId !== null ? preferredId : select.value;
+      const available = storedBlankGroups();
+      select.replaceChildren(new Option("Select matching blank...", ""));
+      available.forEach(g => select.add(new Option(`${g.sampleId} · ${g.groupId} (${fmt(g.meanConc, 3)} ${el("concentrationUnit").value})`, g.groupId)));
+      if (available.some(g => g.groupId === previous)) select.value = previous;
+      else {
+        const sid = el("sampleId").value.trim().toLowerCase();
+        const matching = available.filter(g => g.sampleId.trim().toLowerCase() === sid);
+        if (matching.length) select.value = matching[matching.length - 1].groupId;
+      }
+    }
+
+    function getSelectedBlankGroup() {
+      return storedBlankGroups().find(g => g.groupId === el("blankGroup").value) || null;
+    }
+
+    function recoveryInfo(cMean, refValue, role, mode, blankGroup) {
+      if (mode === "blank" && role === "blank") return { recovery: null, blankC: null, correctedC: null, message: "Unspiked blank · store to reuse" };
+      if (mode === "blank") {
+        if (!blankGroup) return { recovery: null, blankC: null, correctedC: null, message: "Select stored matrix blank" };
+        const correctedC = cMean - blankGroup.meanConc;
+        return { recovery: Number.isFinite(refValue) && refValue > 0 ? correctedC / refValue * 100 : null, blankC: blankGroup.meanConc, correctedC,
+          message: `Blank ${fmt(blankGroup.meanConc, 3)} → corrected ${fmt(correctedC, 3)} ${el("concentrationUnit").value}` };
+      }
+      return { recovery: Number.isFinite(refValue) && refValue > 0 ? cMean / refValue * 100 : null, blankC: null, correctedC: null, message: "Direct recovery = measured concentration / reference concentration" };
+    }
+
+    function refreshRecoveryUI() {
+      const mode = currentRecoveryMethod();
+      const role = currentSampleRole();
+      el("blankRecoveryOptions").classList.toggle("visible", mode === "blank");
+      el("blankGroup").disabled = role === "blank";
+      el("referenceConc").disabled = role === "blank";
+      el("referenceConcLabel").textContent = mode === "direct" ? `Reference C (${el("concentrationUnit").value})` : `Added C (${el("concentrationUnit").value})`;
+      el("referenceConc").placeholder = mode === "direct" ? "optional reference" : role === "blank" ? "not used for blank" : "known added concentration";
+      if (mode === "blank" && role === "blank") el("referenceConc").value = "";
+      refreshBlankGroups();
+      updateGroupSummary();
+    }
+
+    function sessionPayload() {
+      const ids = ["sensorProfile", "concentrationUnit", "sensorName", "signalType", "eqSlope", "eqIntercept", "eqMin", "eqMax", "eqR2", "recoveryMethod", "sampleRole", "sampleId", "referenceConc", "blankGroup", "roiMode", "roiSize", "spatialLimit", "calRsdLimit", "rsdLimit", "fullMin", "fullMax"];
+      return { format: "LevineLab RGB Analyzer session", version: 1,
+        settings: Object.fromEntries(ids.map(id => [id, el(id).value])),
+        appMode: state.mode, model: state.model, standards: state.standards,
+        currentSpots: state.currentSpots, storedGroups: state.storedGroups, groupCounter: state.groupCounter };
+    }
+
+    function saveLocalSession() {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload()));
+        el("sessionStatus").textContent = "Measurements and settings saved locally in this browser; image files are not saved.";
+      } catch (e) {
+        el("sessionStatus").textContent = "Browser local storage unavailable. Use Export session to save a JSON backup.";
+      }
+    }
+
+    function restorePayload(data) {
+      if (!data || data.format !== "LevineLab RGB Analyzer session" || data.version !== 1 || !data.settings || !Array.isArray(data.storedGroups) || !Array.isArray(data.currentSpots) || !Array.isArray(data.standards)) throw new Error("Not a compatible session file");
+      const ids = Object.keys(data.settings);
+      ids.forEach(id => { const input = el(id); if (input && typeof data.settings[id] === "string") input.value = data.settings[id]; });
+      state.mode = ["equation", "standards"].includes(data.appMode) ? data.appMode : "equation";
+      state.model = data.model || null;
+      state.standards = data.standards;
+      state.currentSpots = data.currentSpots;
+      state.storedGroups = data.storedGroups;
+      state.groupCounter = Number.isFinite(data.groupCounter) ? data.groupCounter : data.storedGroups.length;
+      setActiveMode(state.mode);
+      updateEquationPreview(); updateModelUI(); renderStandards(); renderSpots(); renderStoredGroups();
+      refreshRecoveryUI(); updateRoiSize();
+    }
+
+    function restoreLocalSession() {
+      try {
+        const saved = localStorage.getItem(SESSION_KEY);
+        if (!saved) return false;
+        restorePayload(JSON.parse(saved));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function exportSession() {
+      const blob = new Blob([JSON.stringify(sessionPayload(), null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = "LevineLab_RGB_Analyzer_Session.json";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function applyProfile(profile, initial = false) {
+      const cfg = PROFILE_CONFIG[profile];
+      if (!cfg) return;
+      if (!initial && (state.currentSpots.length || state.storedGroups.length || state.standards.length) && !confirm("Switching profiles resets existing measurements and calibration. Export session first if needed. Continue?")) {
+        el("sensorProfile").value = state.model?.profile || "hg";
+        return;
+      }
+      state.model = null; state.standards = []; state.currentSpots = []; state.storedGroups = []; state.groupCounter = 0;
+      el("sensorProfile").value = profile;
+      el("sensorName").value = cfg.name;
+      el("concentrationUnit").value = cfg.unit;
+      el("signalType").value = cfg.signal;
+      el("eqSlope").value = cfg.k;
+      el("eqIntercept").value = cfg.b;
+      el("eqMin").value = cfg.min;
+      el("eqMax").value = cfg.max;
+      el("eqR2").value = cfg.r2 === null ? "" : cfg.r2;
+      el("recoveryMethod").value = cfg.recovery;
+      el("sampleRole").value = "spiked";
+      el("sampleId").value = profile === "hg" ? "Tap water" : "Sample 1";
+      el("referenceConc").value = "";
+      el("roiMode").value = cfg.roi;
+      el("roiSize").value = cfg.roiSize;
+      setActiveMode("equation");
+      updateEquationPreview();
+      if (profile !== "custom") activateEquation(true);
+      else updateModelUI();
+      renderStandards(); renderSpots(); renderStoredGroups(); refreshRecoveryUI(); updateRoiSize();
+      saveLocalSession();
+    }
+
+    function confirmCalibrationChange() {
+      if (!state.currentSpots.length && !state.storedGroups.length && !state.standards.length) return true;
+      if (!confirm("Changing calibration invalidates existing measurements. Export session first if needed. Clear existing results and continue?")) return false;
+      state.currentSpots = []; state.storedGroups = []; state.standards = []; state.groupCounter = 0;
+      renderStandards(); renderSpots(); renderStoredGroups();
+      return true;
+    }
+
+    function setActiveMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll(".segmented button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+      document.querySelectorAll(".mode-panel").forEach((panel) => panel.classList.remove("active"));
+      el("mode-" + mode).classList.add("active");
+      el("activeMode").textContent = mode === "equation" ? "Equation import" : "Measured standards";
+    }
+
+    function updateRoiSize() {
+      const size = Number(el("roiSize").value) || 60;
+      const sourceMode = el("roiMode").value === "source";
+      const displayed = sourceMode && state.imageLoaded ? size * state.scale : size;
+      el("roiBox").style.setProperty("--roi-size", Math.max(1, displayed) + "px");
+      el("roiDescription").textContent = sourceMode
+        ? `${size} × ${size} ORIGINAL photo pixels, independent of canvas zoom; for easy aiming, use Center spot.`
+        : `${size} × ${size} DISPLAYED canvas pixels, as in the original Fe(III) analyzer. Zoom changes sampled image area.`;
+      render();
+    }
+
+    function resizeCanvas() {
+      canvas.width = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+      render();
+    }
+
+    function fitImageToCanvas() {
+      if (!state.imageLoaded) return;
+      const sx = canvas.width / state.image.width;
+      const sy = canvas.height / state.image.height;
+      state.scale = Math.min(sx, sy);
+      state.x = (canvas.width - state.image.width * state.scale) / 2;
+      state.y = (canvas.height - state.image.height * state.scale) / 2;
+      render();
+    }
+
+    function render() {
+      if (!canvas.width || !canvas.height) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#121826";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (!state.imageLoaded) {
+        state.live = null;
+        updateTelemetry();
+        return;
+      }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(state.image, state.x, state.y, state.image.width * state.scale, state.image.height * state.scale);
+      const size = Number(el("roiSize").value) || 60;
+      el("roiBox").style.setProperty("--roi-size", Math.max(1, el("roiMode").value === "source" ? size * state.scale : size) + "px");
+      processRoi();
+    }
+
+    function processRoi() {
+      state.lastROI = null;
+      const size = Number(el("roiSize").value) || 60;
+      const startX = Math.round(canvas.width / 2 - size / 2);
+      const startY = Math.round(canvas.height / 2 - size / 2);
+      if (startX < 0 || startY < 0 || startX + size > canvas.width || startY + size > canvas.height) {
+        state.live = null;
+        updateTelemetry();
+        return;
+      }
+
+      let imgData;
+      if (el("roiMode").value === "source") {
+        const sourceX = Math.round((canvas.width / 2 - state.x) / state.scale - size / 2);
+        const sourceY = Math.round((canvas.height / 2 - state.y) / state.scale - size / 2);
+        if (sourceX < 0 || sourceY < 0 || sourceX + size > state.image.width || sourceY + size > state.image.height) {
+          state.live = null;
+          updateTelemetry();
+          return;
+        }
+        // METHOD A: browser-decoded ImageBitmap with colorSpaceConversion=none.
+        // The later Canvas read may still be color-managed; validate with P3 JPEG!
+        const samplingCanvas = document.createElement("canvas");
+        samplingCanvas.width = size;
+        samplingCanvas.height = size;
+        const sampleCtx = samplingCanvas.getContext("2d", { willReadFrequently: true });
+        sampleCtx.imageSmoothingEnabled = false;
+        sampleCtx.drawImage(state.image, sourceX, sourceY, size, size, 0, 0, size, size);
+        imgData = sampleCtx.getImageData(0, 0, size, size).data;
+        state.lastROI = {x:sourceX,y:sourceY,size,algorithm:"createImageBitmap none → Canvas"};
+      } else {
+        imgData = ctx.getImageData(startX, startY, size, size).data;
+        state.lastROI = {x:startX,y:startY,size,algorithm:"displayed Canvas pixels (ICC-managed)"};
+      }
+      const n = size * size;
+      const r = [], g = [], b = [], avg = [], luma = [];
+      for (let i = 0; i < imgData.length; i += 4) {
+        const rv = imgData[i];
+        const gv = imgData[i + 1];
+        const bv = imgData[i + 2];
+        r.push(rv);
+        g.push(gv);
+        b.push(bv);
+        avg.push((rv + gv + bv) / 3);
+        luma.push(0.299 * rv + 0.587 * gv + 0.114 * bv);
+      }
+
+      state.live = {
+        pixelCount: n,
+        roiSize: size,
+        rMean: mean(r), rSD: sd(r),
+        gMean: mean(g), gSD: sd(g),
+        bMean: mean(b), bSD: sd(b),
+        avgRGBMean: mean(avg), avgRGBSD: sd(avg),
+        lumaMean: mean(luma), lumaSD: sd(luma)
+      };
+      updateTelemetry();
+    }
+
+    function updateTelemetry() {
+      const snap = state.live;
+      const sig = signalFromSnapshot(snap);
+      const meta = selectedSignalMeta();
+      const metaClass = channelClass(meta.label);
+      el("signalTypeTag").className = "signal-type-tag" + (metaClass ? " " + metaClass : "");
+      el("signalTypeTag").textContent = `(${meta.shortLabel})`;
+      if (snap) {
+        setRgbGridValue("rgbRMean", snap.rMean, 1);
+        setRgbGridValue("rgbGMean", snap.gMean, 1);
+        setRgbGridValue("rgbBMean", snap.bMean, 1);
+        setRgbGridValue("rgbRSd", snap.rSD, 1);
+        setRgbGridValue("rgbGSd", snap.gSD, 1);
+        setRgbGridValue("rgbBSd", snap.bSD, 1);
+      } else {
+        ["rgbRMean", "rgbGMean", "rgbBMean", "rgbRSd", "rgbGSd", "rgbBSd"].forEach((id) => setRgbGridValue(id, null, 1));
+      }
+      const sigClass = sig ? channelClass(sig.label) : "";
+      el("signalMean").className = "signal-value" + (sigClass ? " " + sigClass : "");
+      el("signalMean").textContent = sig ? fmt(sig.mean, 2) : "-";
+      el("signalMean").title = sig ? sig.label : "Signal";
+      el("signalSd").className = "signal-sd" + (sigClass ? " " + sigClass : "");
+      el("signalSd").textContent = sig ? "SD " + fmt(sig.sd, 2) : "SD -";
+      el("signalSd").title = sig ? sig.label + " SD" : "Signal SD";
+      updateRgbBars(snap, sig);
+
+      const qc = el("roiQc");
+      if (!snap) {
+        qc.className = "qc bad";
+        qc.children[0].textContent = "ROI status: waiting for valid image area.";
+        qc.children[1].textContent = "-";
+        return;
+      }
+      const flag = currentQcFlag(snap);
+      const maxSd = maxSpatialSD(snap);
+      qc.className = "qc" + (flag.level === "bad" ? " bad" : flag.level === "warn" ? " warn" : "");
+      qc.children[0].textContent = "ROI status: " + flag.text;
+      qc.children[1].textContent = "max SD " + fmt(maxSd, 2);
+    }
+
+    function assertCaptureAllowed() {
+      if (!state.live) {
+        alert("No valid ROI data is available.");
+        return false;
+      }
+      return true;
+    }
+
+    function buildModel(k, b, cMin, cMax, mode, r2, sourceRows) {
+      state.model = {
+        sensor: el("sensorName").value,
+        signalType: el("signalType").value,
+        profile: el("sensorProfile").value,
+        unit: el("concentrationUnit").value,
+        k,
+        b,
+        cMin,
+        cMax,
+        mode,
+        r2: r2 ?? null,
+        sourceRows: sourceRows || [],
+        createdAt: new Date().toISOString()
+      };
+      updateModelUI();
+      updateGroupSummary();
+    }
+
+    function updateModelUI() {
+      const box = el("activeModelBox");
+      if (!state.model) {
+        box.classList.remove("model-active");
+        box.classList.remove("model-warn");
+        el("activeEquation").textContent = "None";
+        el("activeRange").textContent = "-";
+        setFlag(el("modelFlag"), "No model", "bad");
+        el("captureSample").disabled = true;
+        return;
+      }
+      box.classList.add("model-active");
+      box.classList.remove("model-warn");
+      const m = state.model;
+      const sign = m.b < 0 ? "-" : "+";
+      el("activeEquation").textContent = "Y = " + fmt(m.k, 4) + "C " + sign + " " + fmt(Math.abs(m.b), 3);
+      el("activeRange").textContent = fmt(m.cMin, 2) + " to " + fmt(m.cMax, 2);
+      el("activeMode").textContent = m.mode;
+      setFlag(el("modelFlag"), "Model active", "ok");
+      el("captureSample").disabled = false;
+    }
+
+    function updateEquationPreview() {
+      const k = Number(el("eqSlope").value);
+      const b = Number(el("eqIntercept").value);
+      if (!Number.isFinite(k) || !Number.isFinite(b)) {
+        el("equationText").value = "Y = kC + b";
+        return;
+      }
+      const sign = b < 0 ? "-" : "+";
+      el("equationText").value = `Y = ${k.toFixed(4)}C ${sign} ${Math.abs(b).toFixed(3)}`;
+    }
+
+    function activateEquation(skipConfirm = false) {
+      const k = Number(el("eqSlope").value);
+      const b = Number(el("eqIntercept").value);
+      const cMin = Number(el("eqMin").value);
+      const cMax = Number(el("eqMax").value);
+      const r2 = el("eqR2").value === "" ? null : Number(el("eqR2").value);
+      if (!Number.isFinite(k) || !Number.isFinite(b) || k === 0) {
+        alert("Enter a valid non-zero slope and intercept.");
+        return;
+      }
+      if (!skipConfirm && state.model && !confirmCalibrationChange()) return;
+      updateEquationPreview();
+      buildModel(k, b, cMin, cMax, "Equation import", r2, []);
+      refreshBlankGroups(); saveLocalSession();
+    }
+
+    function captureStandard() {
+      if (!assertCaptureAllowed()) return;
+      const conc = Number(el("stdConc").value);
+      if (!Number.isFinite(conc)) {
+        alert("Enter a standard concentration.");
+        return;
+      }
+      const sig = signalFromSnapshot(state.live);
+      state.standards.push(makeSpotRecord("STD_" + (state.standards.length + 1), "Calibration", conc, sig.mean));
+      renderStandards(); saveLocalSession();
+    }
+
+    function makeSpotRecord(id, group, reference, signalValue) {
+      const snap = { ...state.live };
+      const sig = signalFromSnapshot(snap);
+      return {
+        id,
+        group,
+        sampleId: el("sampleId").value,
+        referenceConc: reference,
+        signal: signalValue ?? sig.mean,
+        signalSD: sig.sd,
+        signalType: el("signalType").value,
+        rMean: snap.rMean, rSD: snap.rSD,
+        gMean: snap.gMean, gSD: snap.gSD,
+        bMean: snap.bMean, bSD: snap.bSD,
+        avgRGBMean: snap.avgRGBMean, avgRGBSD: snap.avgRGBSD,
+        lumaMean: snap.lumaMean, lumaSD: snap.lumaSD,
+        maxSpatialSD: maxSpatialSD(snap),
+        qc: currentQcFlag(snap).text,
+        capturedAt: new Date().toISOString()
+      };
+    }
+
+    function groupedStandards() {
+      const map = new Map();
+      state.standards.forEach((row) => {
+        const key = String(row.referenceConc);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      });
+      return [...map.entries()].map(([key, rows]) => {
+        const signals = rows.map((r) => r.signal);
+        const maxSd = Math.max(...rows.map((r) => r.maxSpatialSD));
+        const flags = [];
+        if (rows.some((r) => r.qc !== "OK")) flags.push("High ROI SD");
+        const signalRsd = rsd(signals);
+        if (rows.length > 1 && signalRsd > Number(el("calRsdLimit").value)) flags.push("High RSD");
+        return {
+          referenceConc: Number(key),
+          n: rows.length,
+          signal: mean(signals),
+          signalSD: sd(signals),
+          rsdPercent: signalRsd,
+          maxSpatialSD: maxSd,
+          qc: flags.length ? flags.join("; ") : "OK",
+          rows
+        };
+      }).sort((a, b) => a.referenceConc - b.referenceConc);
+    }
+
+    function renderStandards() {
+      const body = el("standardRows");
+      const groups = groupedStandards();
+      el("fullCurveStatus").textContent = state.standards.length
+        ? `${state.standards.length} captured spot${state.standards.length === 1 ? "" : "s"}`
+        : "No standards captured.";
+      el("fullCurveLevels").textContent = `${groups.length} level${groups.length === 1 ? "" : "s"}`;
+      if (!groups.length) {
+        body.innerHTML = '<tr><td colspan="5">No standards captured.</td></tr>';
+        return;
+      }
+      body.innerHTML = groups.map((row) => {
+        const level = row.qc === "OK" ? "ok" : "warn";
+        const rsdText = row.n > 1 ? fmt(row.rsdPercent, 1) + "%" : "-";
+        return `<tr><td>${fmt(row.referenceConc, 3)}</td><td>${row.n}</td><td>${fmt(row.signal, 3)}</td><td>${rsdText}</td><td><span class="flag ${level === "warn" ? "warn" : ""}">${row.qc}</span></td></tr>`;
+      }).join("");
+    }
+
+    function linearRegression(rows) {
+      const xs = rows.map((r) => r.referenceConc);
+      const ys = rows.map((r) => r.signal);
+      const xMean = mean(xs);
+      const yMean = mean(ys);
+      const ssx = xs.reduce((sum, x) => sum + Math.pow(x - xMean, 2), 0);
+      if (ssx === 0) return null;
+      const k = xs.reduce((sum, x, i) => sum + (x - xMean) * (ys[i] - yMean), 0) / ssx;
+      const b = yMean - k * xMean;
+      const ssRes = ys.reduce((sum, y, i) => sum + Math.pow(y - (k * xs[i] + b), 2), 0);
+      const ssTot = ys.reduce((sum, y) => sum + Math.pow(y - yMean, 2), 0);
+      const r2 = ssTot === 0 ? null : 1 - ssRes / ssTot;
+      return { k, b, r2 };
+    }
+
+    function fitStandards() {
+      if (state.currentSpots.length || state.storedGroups.length) {
+        if (!confirm("Refitting will clear existing sample measurements. Export session first if needed. Continue?")) return;
+        state.currentSpots = []; state.storedGroups = []; state.groupCounter = 0;
+        renderSpots(); renderStoredGroups();
+      }
+      const groups = groupedStandards();
+      if (groups.length < 2) {
+        alert("Capture at least two concentration levels.");
+        return;
+      }
+      const fit = linearRegression(groups);
+      if (!fit) {
+        alert("Calibration concentrations must not all be identical.");
+        return;
+      }
+      const cMin = Number(el("fullMin").value);
+      const cMax = Number(el("fullMax").value) || Math.max(...groups.map((r) => r.referenceConc));
+      const modeLabel = groups.length === 2 ? "Measured standards (2 levels)" : "Measured standards";
+      buildModel(fit.k, fit.b, Number.isFinite(cMin) ? cMin : Math.min(...groups.map((r) => r.referenceConc)), cMax, modeLabel, fit.r2, state.standards);
+      el("fullCurveStatus").textContent = `Y = ${fmt(fit.k, 4)}C ${fit.b < 0 ? "-" : "+"} ${fmt(Math.abs(fit.b), 3)}${fit.r2 === null ? "" : ", R2 = " + fmt(fit.r2, 4)}`;
+      if (groups.some((r) => r.qc !== "OK")) {
+        el("activeModelBox").classList.add("model-warn");
+        setFlag(el("modelFlag"), "Calibration warning", "warn");
+      }
+      refreshBlankGroups(); saveLocalSession();
+    }
+
+    function captureSample() {
+      if (!state.model) {
+        alert("Activate a calibration model first.");
+        return;
+      }
+      if (!assertCaptureAllowed()) return;
+      const sig = signalFromSnapshot(state.live);
+      const conc = concentrationFromSignal(sig.mean);
+      const refValue = el("referenceConc").value === "" ? null : Number(el("referenceConc").value);
+      const spot = makeSpotRecord("Spot_" + (state.currentSpots.length + 1), "Current", refValue, sig.mean);
+      spot.estimatedConc = conc;
+      spot.outOfRange = conc < state.model.cMin || conc > state.model.cMax;
+      state.currentSpots.push(spot);
+      renderSpots();
+      updateGroupSummary(); saveLocalSession();
+    }
+
+    function renderSpots() {
+      const body = el("spotRows");
+      if (!state.currentSpots.length) {
+        body.innerHTML = '<tr><td colspan="5">No spots captured.</td></tr>';
+        setFlag(el("sampleFlag"), "n=0", "warn");
+        return;
+      }
+      setFlag(el("sampleFlag"), "n=" + state.currentSpots.length, "ok");
+      body.innerHTML = state.currentSpots.map((row, i) => {
+        const flagLevel = row.outOfRange || row.qc !== "OK" ? "warn" : "ok";
+        const text = row.outOfRange ? "Out of range" : row.qc;
+        return `<tr><td>${i + 1}</td><td>${fmt(row.signal, 3)}</td><td>${fmt(row.estimatedConc, 3)}</td><td>${fmt(row.maxSpatialSD, 2)}</td><td><span class="flag ${flagLevel === "warn" ? "warn" : flagLevel === "bad" ? "bad" : ""}">${text}</span></td></tr>`;
+      }).join("");
+    }
+
+    function updateGroupSummary() {
+      const spots = state.currentSpots;
+      const flags = [];
+      const role = currentSampleRole();
+      const mode = currentRecoveryMethod();
+      if (!spots.length) {
+        el("groupConc").textContent = "-";
+        el("groupPrecision").textContent = "-";
+        el("groupAgreement").textContent = role === "blank" ? "Blank" : "-";
+        el("correctionDetails").textContent = mode === "blank" ? "Store an unspiked blank first, then select it for the matching spiked sample." : "Direct recovery uses measured / reference concentration.";
+        el("groupConcCell").classList.remove("warn");
+        el("groupFlags").innerHTML = "";
+        return;
+      }
+      const vals = spots.map(s => s.estimatedConc);
+      const cMean = mean(vals), cSd = sd(vals), cRsd = rsd(vals);
+      el("groupConc").textContent = fmt(cMean, 3);
+      el("groupPrecision").textContent = fmt(cSd, 3) + " / " + fmt(cRsd, 1) + "%";
+      const refValue = el("referenceConc").value === "" ? null : Number(el("referenceConc").value);
+      const info = recoveryInfo(cMean, refValue, role, mode, getSelectedBlankGroup());
+      el("groupAgreement").textContent = info.recovery === null ? (role === "blank" ? "Blank" : "-") : fmt(info.recovery, 1) + "%";
+      el("correctionDetails").textContent = info.message;
+      const meanOutOfRange = state.model && (cMean < state.model.cMin || cMean > state.model.cMax);
+      el("groupConcCell").classList.toggle("warn", !!meanOutOfRange);
+      if (meanOutOfRange) flags.push(["warn", "Apparent C is outside active range (raw value preserved)"]);
+      if (spots.some(s => s.outOfRange)) flags.push(["warn", "One or more spots are outside calibration range"]);
+      if (cRsd > Number(el("rsdLimit").value)) flags.push(["warn", "Replicate variation above warning limit"]);
+      if (spots.some(s => s.qc !== "OK")) flags.push(["warn", "One or more spots have high ROI SD"]);
+      if (mode === "blank" && role !== "blank" && !getSelectedBlankGroup()) flags.push(["warn", "Missing matching unspiked blank group"]);
+      el("groupFlags").innerHTML = flags.length
+        ? flags.map(f => `<span class="flag ${f[0]}">${f[1]}</span>`).join("")
+        : '<span class="flag">Quality OK</span>';
+    }
+
+    function storeGroup() {
+      if (!state.currentSpots.length) { alert("Capture at least one unknown spot."); return; }
+      const mode = currentRecoveryMethod();
+      const role = currentSampleRole();
+      const refValue = el("referenceConc").value === "" ? null : Number(el("referenceConc").value);
+      const blank = mode === "blank" && role !== "blank" ? getSelectedBlankGroup() : null;
+      if (mode === "blank" && role === "spiked" && !blank) {
+        alert("Select a stored unspiked matrix blank before saving this spiked sample."); return;
+      }
+      state.groupCounter += 1;
+      const groupId = "Group_" + state.groupCounter;
+      const sampleId = el("sampleId").value.trim() || "Sample " + state.groupCounter;
+      const vals = state.currentSpots.map(s => s.estimatedConc);
+      const cMean = mean(vals);
+      const rec = recoveryInfo(cMean, refValue, role, mode, blank);
+      const summary = {
+        groupId, sampleId, role, recoveryMethod: mode, blankGroupId: blank ? blank.groupId : null,
+        calibrationSignature: activeSignature(), unit: el("concentrationUnit").value,
+        n: state.currentSpots.length, meanConc: cMean, sdConc: sd(vals), rsdPercent: rsd(vals),
+        referenceConc: refValue, blankConc: rec.blankC, correctedConc: rec.correctedC, agreementPercent: rec.recovery,
+        meanSignal: mean(state.currentSpots.map(s => s.signal)),
+        spots: state.currentSpots.map((spot, i) => ({ ...spot, group: groupId, sampleId, id: groupId + "_Spot_" + (i + 1) })),
+        storedAt: new Date().toISOString()
+      };
+      state.storedGroups.push(summary);
+      state.currentSpots = [];
+      if (mode === "blank" && role === "blank") {
+        // Facilitate direct measurement of the matching spiked sample.
+        el("sampleRole").value = "spiked";
+        el("sampleId").value = sampleId;
+        refreshBlankGroups(groupId);
+      } else {
+        el("sampleId").value = mode === "direct" ? "Sample " + (state.groupCounter + 1) : sampleId;
+      }
+      el("referenceConc").value = "";
+      renderSpots(); refreshRecoveryUI(); updateGroupSummary(); renderStoredGroups(); saveLocalSession();
+    }
+
+    function renderStoredGroups() {
+      const body = el("storedRows");
+      if (!state.storedGroups.length) {
+        body.innerHTML = '<tr><td colspan="8">No stored groups.</td></tr>';
+        return;
+      }
+      body.innerHTML = state.storedGroups.map(g => `<tr><td>${escapeHtml(g.sampleId)}</td><td>${g.role === "blank" ? "Blank" : g.recoveryMethod === "blank" ? "Spiked" : "Direct"}</td><td>${g.n}</td><td>${fmt(g.meanConc, 3)}</td><td>${fmt(g.sdConc, 3)}</td><td>${g.blankConc == null ? "-" : fmt(g.blankConc, 3)}</td><td>${g.correctedConc == null ? "-" : fmt(g.correctedConc, 3)}</td><td>${g.agreementPercent == null ? "-" : fmt(g.agreementPercent, 1) + "%"}</td></tr>`).join("");
+    }
+
+    function clearCurrentGroup() {
+      state.currentSpots = [];
+      renderSpots();
+      updateGroupSummary(); saveLocalSession();
+    }
+
+    function clearAllGroups() {
+      if (!confirm("Clear all stored sample groups?")) return;
+      state.storedGroups = [];
+      state.groupCounter = 0;
+      if (!state.currentSpots.length) el("sampleId").value = "Sample 1";
+      renderStoredGroups(); refreshBlankGroups(); updateGroupSummary(); saveLocalSession();
+    }
+
+    function reportRows() {
+      const model = state.model;
+      const summary = [
+        ["LEVINE LAB RGB ANALYZER REPORT"],
+        ["Export timestamp", new Date().toLocaleString()],
+        [],
+        ["CALIBRATION"],
+        ["Mode", model ? model.mode : "N/A"],
+        ["Sensor", model ? model.sensor : el("sensorName").value],
+        ["Profile", model ? model.profile : el("sensorProfile").value],
+        ["Unit", el("concentrationUnit").value],
+        ["Recovery mode", currentRecoveryMethod()],
+        ["ROI mode", el("roiMode").value],
+        ["RGB decoding", "createImageBitmap; colorSpaceConversion: none"],
+        ["ROI size (px)", el("roiSize").value],
+        ["Signal type", model ? model.signalType : el("signalType").value],
+        ["Slope k", model ? model.k : ""],
+        ["Intercept b", model ? model.b : ""],
+        ["Equation", model ? "Y = " + model.k + "C + " + model.b : ""],
+        ["Range min", model ? model.cMin : ""],
+        ["Range max", model ? model.cMax : ""],
+        ["R2", model && model.r2 !== null ? model.r2 : ""],
+        [],
+        ["GROUP SUMMARY"],
+        ["Group ID", "Sample ID", "Sample type", "Recovery method", "n", "Reference/Added C", "Mean apparent C", "SD", "RSD (%)", "Blank group ID", "Blank apparent C", "Corrected C", "Recovery (%)", "Mean signal", "Unit"]
+      ];
+      state.storedGroups.forEach((g) => {
+        summary.push([g.groupId, g.sampleId, g.role || "sample", g.recoveryMethod || "direct", g.n, g.referenceConc ?? "", g.meanConc, g.sdConc, g.rsdPercent, g.blankGroupId || "", g.blankConc ?? "", g.correctedConc ?? "", g.agreementPercent ?? "", g.meanSignal, g.unit || ""]);
+      });
+
+      const raw = [
+        [],
+        ["RAW ROI DATA"],
+        ["Point ID", "Group ID", "Sample ID", "Reference C", "Estimated C", "Signal", "Signal SD", "Max ROI SD", "Quality flag", "Out of range", "R mean", "R SD", "G mean", "G SD", "B mean", "B SD", "Average RGB mean", "Average RGB SD", "Luma mean", "Luma SD"]
+      ];
+      state.storedGroups.flatMap((g) => g.spots).forEach((s) => {
+        raw.push([s.id, s.group, s.sampleId, s.referenceConc ?? "", s.estimatedConc, s.signal, s.signalSD, s.maxSpatialSD, s.qc, s.outOfRange ? "yes" : "no", s.rMean, s.rSD, s.gMean, s.gSD, s.bMean, s.bSD, s.avgRGBMean, s.avgRGBSD, s.lumaMean, s.lumaSD]);
+      });
+      return [...summary, ...raw];
+    }
+
+    function rowsToTsv(rows) {
+      return rows.map((row) => row.map((cell) => {
+        const text = cell === null || cell === undefined ? "" : String(cell);
+        return text.includes("\t") || text.includes("\n") ? '"' + text.replace(/"/g, '""') + '"' : text;
+      }).join("\t")).join("\n");
+    }
+
+    function copyTsv() {
+      const text = rowsToTsv(reportRows());
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Report copied as tab-delimited text.");
+      }).catch(() => {
+        const box = document.createElement("textarea");
+        box.value = text;
+        document.body.appendChild(box);
+        box.select();
+        document.execCommand("copy");
+        box.remove();
+        alert("Report copied as tab-delimited text.");
+      });
+    }
+
+    function downloadReport() {
+      const rows = reportRows();
+      if (window.XLSX) {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = rows.reduce((cols, row) => {
+          row.forEach((cell, index) => {
+            const width = Math.min(28, Math.max(cols[index]?.wch || 10, String(cell ?? "").length + 2));
+            cols[index] = { wch: width };
+          });
+          return cols;
+        }, []);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Report");
+        XLSX.writeFile(wb, "LevineLab_RGB_Test_A_Report.xlsx");
+        return;
+      }
+
+      const text = rowsToTsv(rows);
+      const blob = new Blob([text], { type: "text/tab-separated-values;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "LevineLab_RGB_Test_A_Report.tsv";
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      a.remove();
+      alert("XLSX library did not load, so a TSV fallback was downloaded.");
+    }
+
+    function resetSession() {
+      if (!confirm("Reset the full session, including the image, calibration model, and captured data?")) return;
+      state.model = null;
+      state.standards = [];
+      state.currentSpots = [];
+      state.storedGroups = [];
+      state.groupCounter = 0;
+      el("sampleId").value = "Sample 1";
+      clearImage();
+      updateModelUI();
+      renderStandards();
+      renderSpots();
+      updateGroupSummary();
+      renderStoredGroups();
+      refreshBlankGroups();
+      try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
+      applyProfile(el("sensorProfile").value, true);
+    }
+
+    function clearImage() {
+      state.image = null;
+      state.rawPixels = null;
+      state.lastROI = null;
+      state.imageLoaded = false;
+      state.live = null;
+      state.dragging = false;
+      state.scale = 1;
+      state.x = 0;
+      state.y = 0;
+      el("imageInput").value = "";
+      el("placeholder").classList.remove("hidden");
+      setFlag(el("imageFlag"), "No image", "ok");
+      render();
+    }
+
+    async function loadImage(file) {
+      clearImage();
+      el("decodeStatus").textContent = "Decoding image (requesting no color conversion)...";
+      try {
+        if (typeof createImageBitmap !== "function") throw new Error("createImageBitmap is not supported");
+        const bitmap = await createImageBitmap(file, {colorSpaceConversion:"none", imageOrientation:"none"});
+        state.image = bitmap;
+        state.rawPixels = null;
+        state.imageLoaded = true;
+        el("placeholder").classList.add("hidden");
+        setFlag(el("imageFlag"), "Image loaded", "ok");
+        el("decodeStatus").textContent = "Image decoded with colorSpaceConversion=none requested. Use Original image pixels and verify RGB values in the target browser.";
+        fitImageToCanvas();
+      } catch(e) {
+        el("decodeStatus").textContent = "Image decoder failed: " + e.message;
+        setFlag(el("imageFlag"), "Decoder failed", "bad");
+        alert("Image decoding failed: " + e.message);
+      }
+    }
+
+    function pointerStart(x, y) {
+      if (!state.imageLoaded) return;
+      if (state.centerSpotMode) {
+        const bounds = wrap.getBoundingClientRect();
+        const localX = x - bounds.left;
+        const localY = y - bounds.top;
+        const sourceX = (localX - state.x) / state.scale;
+        const sourceY = (localY - state.y) / state.scale;
+        if (sourceX < 0 || sourceY < 0 || sourceX >= state.image.width || sourceY >= state.image.height) return;
+        if (el("roiMode").value === "source") {
+          const minScale = 90 / Math.max(10, Number(el("roiSize").value));
+          state.scale = Math.max(state.scale, minScale);
+        }
+        state.x = canvas.width / 2 - sourceX * state.scale;
+        state.y = canvas.height / 2 - sourceY * state.scale;
+        state.centerSpotMode = false;
+        el("centerSpotBtn").textContent = "Center spot";
+        render();
+        return;
+      }
+      state.dragging = true;
+      state.dragX = x - state.x;
+      state.dragY = y - state.y;
+    }
+
+    function pointerMove(x, y) {
+      if (!state.dragging || !state.imageLoaded) return;
+      state.x = x - state.dragX;
+      state.y = y - state.dragY;
+      render();
+    }
+
+    function pointerEnd() {
+      state.dragging = false;
+    }
+
+    function distance(touches) {
+      return Math.sqrt(Math.pow(touches[0].clientX - touches[1].clientX, 2) + Math.pow(touches[0].clientY - touches[1].clientY, 2));
+    }
+
+    document.querySelectorAll(".segmented button").forEach((btn) => btn.addEventListener("click", () => setActiveMode(btn.dataset.mode)));
+    el("activateEquation").addEventListener("click", () => activateEquation());
+    el("sensorProfile").addEventListener("change", e => applyProfile(e.target.value));
+    el("concentrationUnit").addEventListener("change", () => {
+      if (state.model && state.model.unit !== el("concentrationUnit").value) {
+        if (!confirm("Changing concentration units requires a matching calibration. Clear the active model and measurements?")) {
+          el("concentrationUnit").value = state.model.unit;
+          return;
+        }
+        state.model = null; state.standards = []; state.currentSpots = []; state.storedGroups = []; state.groupCounter = 0;
+        renderStandards(); renderSpots(); renderStoredGroups(); updateModelUI();
+      }
+      refreshRecoveryUI(); saveLocalSession();
+    });
+    el("recoveryMethod").addEventListener("change", () => { refreshRecoveryUI(); saveLocalSession(); });
+    el("sampleRole").addEventListener("change", () => {
+      if (state.currentSpots.length && !confirm("Changing measurement type will clear the current unsaved readings. Continue?")) { el("sampleRole").value = "spiked"; return; }
+      if (state.currentSpots.length) { state.currentSpots = []; renderSpots(); }
+      refreshRecoveryUI(); saveLocalSession();
+    });
+    el("blankGroup").addEventListener("change", () => { updateGroupSummary(); saveLocalSession(); });
+    el("sampleId").addEventListener("change", () => { refreshBlankGroups(""); updateGroupSummary(); saveLocalSession(); });
+    el("roiMode").addEventListener("change", () => { updateRoiSize(); saveLocalSession(); });
+    el("centerSpotBtn").addEventListener("click", () => {
+      state.centerSpotMode = !state.centerSpotMode;
+      el("centerSpotBtn").textContent = state.centerSpotMode ? "Click a spot…" : "Center spot";
+    });
+    el("exportSession").addEventListener("click", exportSession);
+    el("importSessionBtn").addEventListener("click", () => el("importSessionFile").click());
+    el("importSessionFile").addEventListener("change", async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const loaded = JSON.parse(await file.text());
+        if ((state.currentSpots.length || state.storedGroups.length) && !confirm("Import will replace current measurements. Continue?")) return;
+        restorePayload(loaded); saveLocalSession();
+        alert("Session restored. Upload the source image again to continue measuring.");
+      } catch (err) { alert("Session import failed: " + err.message); }
+      finally { e.target.value = ""; }
+    });
+    el("eqSlope").addEventListener("input", updateEquationPreview);
+    el("eqIntercept").addEventListener("input", updateEquationPreview);
+    el("captureStandard").addEventListener("click", captureStandard);
+    el("clearStandards").addEventListener("click", () => { state.standards = []; renderStandards(); });
+    el("fitStandards").addEventListener("click", fitStandards);
+    ["sensorName", "spatialLimit", "calRsdLimit", "rsdLimit"].forEach(id => el(id).addEventListener("change", saveLocalSession));
+    el("uploadBtn").addEventListener("click", () => el("imageInput").click());
+    el("imageInput").addEventListener("change", (e) => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+    el("fitImageBtn").addEventListener("click", fitImageToCanvas);
+    el("roiSize").addEventListener("input", () => { updateRoiSize(); saveLocalSession(); });
+    el("signalType").addEventListener("change", () => {
+      if (state.model && state.model.signalType !== el("signalType").value) {
+        if (!confirm("Signal type changed. This invalidates the active calibration and stored measurements. Clear results to proceed?")) {
+          el("signalType").value = state.model.signalType; return;
+        }
+        state.model = null; state.standards = []; state.currentSpots = []; state.storedGroups = []; state.groupCounter = 0;
+        renderStandards(); renderSpots(); renderStoredGroups(); refreshBlankGroups();
+      }
+      updateTelemetry(); updateModelUI(); saveLocalSession();
+    });
+    el("captureSample").addEventListener("click", captureSample);
+    el("storeGroup").addEventListener("click", storeGroup);
+    el("clearCurrentGroup").addEventListener("click", clearCurrentGroup);
+    el("clearAllGroups").addEventListener("click", clearAllGroups);
+    el("copyTsv").addEventListener("click", copyTsv);
+    el("downloadReport").addEventListener("click", downloadReport);
+    el("resetAllBtn").addEventListener("click", resetSession);
+    el("referenceConc").addEventListener("input", () => { updateGroupSummary(); saveLocalSession(); });
+
+    wrap.addEventListener("mousedown", (e) => pointerStart(e.clientX, e.clientY));
+    window.addEventListener("mousemove", (e) => pointerMove(e.clientX, e.clientY));
+    window.addEventListener("mouseup", pointerEnd);
+    wrap.addEventListener("wheel", (e) => {
+      if (!state.imageLoaded) return;
+      e.preventDefault();
+      const oldScale = state.scale;
+      const factor = e.deltaY > 0 ? 0.92 : 1.08;
+      state.scale *= factor;
+      state.x = canvas.width / 2 - (canvas.width / 2 - state.x) * (state.scale / oldScale);
+      state.y = canvas.height / 2 - (canvas.height / 2 - state.y) * (state.scale / oldScale);
+      render();
+    }, { passive: false });
+
+    wrap.addEventListener("touchstart", (e) => {
+      if (!state.imageLoaded) return;
+      e.preventDefault();
+      if (e.touches.length === 1) pointerStart(e.touches[0].clientX, e.touches[0].clientY);
+      if (e.touches.length === 2) {
+        state.dragging = false;
+        state.lastPinch = distance(e.touches);
+      }
+    }, { passive: false });
+
+    wrap.addEventListener("touchmove", (e) => {
+      if (!state.imageLoaded) return;
+      e.preventDefault();
+      if (e.touches.length === 1) {
+        pointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        return;
+      }
+      if (e.touches.length === 2) {
+        const d = distance(e.touches);
+        const oldScale = state.scale;
+        state.scale *= d / state.lastPinch;
+        state.x = canvas.width / 2 - (canvas.width / 2 - state.x) * (state.scale / oldScale);
+        state.y = canvas.height / 2 - (canvas.height / 2 - state.y) * (state.scale / oldScale);
+        state.lastPinch = d;
+        render();
+      }
+    }, { passive: false });
+
+    wrap.addEventListener("touchend", pointerEnd);
+    window.addEventListener("resize", resizeCanvas);
+
+
+    window.getAnalyzerRGBDiagnostic = () => ({
+      version: document.title,
+      roi: state.lastROI ? {...state.lastROI}:null,
+      rgb: state.live ? {r: state.live.rMean,g:state.live.gMean,b:state.live.bMean,
+        rSD:state.live.rSD,gSD:state.live.gSD,bSD:state.live.bSD}:null,
+      activeMode:el("roiMode").value,
+      decoderStatus:el("decodeStatus").textContent,
+      imageDimensions:state.imageLoaded ? {w:state.image.width,h:state.image.height}:null
+    });
+    resizeCanvas();
+    if (!restoreLocalSession()) applyProfile("hg", true);
+    updateRoiSize();
+    updateModelUI();
+    updateEquationPreview();
+    refreshRecoveryUI();
+    setFlag(el("imageFlag"), "No image", "warn");
+    renderStandards(); renderSpots(); renderStoredGroups();
+  </script>
+</body>
+</html>
