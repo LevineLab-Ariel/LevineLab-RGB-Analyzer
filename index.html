@@ -834,9 +834,6 @@
     .compact-note { font-size: 11px; color: var(--muted); line-height: 1.45; }
     .panel-accent { border-left: 3px solid var(--blue); padding-left: 8px; }
     .profile-row { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 8px; }
-    .recovery-panel { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface-soft); }
-    .recovery-extra { display: none; gap: 8px; }
-    .recovery-extra.visible { display: grid; }
     .mini-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
     .mini-actions button { min-height: 27px; font-size: 11px; padding: 4px 9px; }
     .session-status { font-size: 10px; color: var(--muted); }
@@ -950,8 +947,8 @@
       .point-row { grid-template-columns: 68px 92px minmax(95px, 1fr); gap: 6px; padding: 7px; }
       .point-row .label { gap: 3px; }
       .point-row button { padding-left: 6px; padding-right: 6px; }
-      .toolbar { grid-template-columns: 1fr 1fr; padding: 8px; }
-      .canvas-wrap { height: 250px; }
+      .toolbar { padding: 6px 8px; }
+      .canvas-wrap { height: clamp(145px, calc(100svh - 555px), 250px); }
       .panel-header { padding: 8px 10px; }
       .panel-body { padding: 9px; }
       .stack { gap: 8px; }
@@ -974,6 +971,87 @@
       table { font-size: 11px; }
       th, td { padding: 5px; }
     }
+    .panel-header-actions { display: flex; align-items: center; gap: 6px; }
+    .disclosure-button {
+      display: grid;
+      place-items: center;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0;
+    }
+    .chevron {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: translateY(-2px) rotate(45deg);
+      flex: 0 0 auto;
+    }
+    .disclosure-button[aria-expanded="true"] .chevron,
+    .roi-settings[open] .chevron { transform: translateY(2px) rotate(-135deg); }
+    .calibration-panel.is-collapsed .panel-header { border-bottom: 0; }
+    #calibrationBody[hidden] { display: none; }
+
+    .toolbar { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.75fr) minmax(0, 0.85fr); }
+    .toolbar button { padding: 5px 6px; min-height: 42px; }
+    #centerSpotBtn[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); }
+    .roi-settings { margin: 0 10px; border-bottom: 1px solid var(--line); }
+    .roi-settings summary {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 4px 3px;
+      cursor: pointer;
+      list-style: none;
+      color: var(--slate);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .roi-settings summary::-webkit-details-marker { display: none; }
+    .roi-settings-value { margin-left: auto; color: var(--muted); font-weight: 400; }
+    .roi-settings-body { padding: 4px 3px 9px; }
+    .roi-settings-body .row { grid-template-columns: minmax(0, 1fr) minmax(76px, 0.55fr); }
+
+    .quick-sample-controls {
+      display: grid;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      background: var(--surface-soft);
+    }
+    #roiSampleSlot:not(:empty) { margin: 0 8px 9px; }
+    .quick-sample-header { display: flex; align-items: center; gap: 8px; }
+    .quick-sample-label { flex: 1; font-size: 12px; font-weight: 700; color: var(--slate); }
+    .sample-role-buttons {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 7px;
+      background: #e5ebf3;
+    }
+    .sample-role-buttons button { min-height: 34px; padding: 4px 5px; background: transparent; color: var(--slate); }
+    .sample-role-buttons button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--blue);
+      box-shadow: 0 1px 4px rgba(20, 32, 50, 0.12);
+    }
+    .sample-role-buttons button:focus-visible, .disclosure-button:focus-visible,
+    .roi-settings summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .quick-sample-controls .sample-actions { gap: 6px; }
+    .quick-sample-controls .sample-actions button { min-height: 44px; }
+    .quick-sample-controls select, .quick-sample-controls input { min-width: 0; }
+    .quick-sample-fields.is-blank { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 560px) {
+      .toolbar { gap: 5px; }
+      .toolbar button { gap: 4px; font-size: 11px; }
+      .toolbar button .icon { width: 12px; height: 12px; flex-basis: 12px; }
+      .quick-sample-controls input, .quick-sample-controls select { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -981,7 +1059,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>LevineLab RGB Analyzer</h1>
-        <span class="subtitle">Image-based chemical sensing analysis · v1.0</span>
+        <span class="subtitle">Image-based chemical sensing analysis · v1.1</span>
       </div>
       <button class="btn-soft" id="resetAllBtn" type="button">Reset session</button>
     </div>
@@ -990,9 +1068,15 @@
       <section class="panel calibration-panel">
         <div class="panel-header">
           <h2>Calibration Model</h2>
-          <span class="flag" id="modelFlag">No model</span>
+          <div class="panel-header-actions">
+            <span class="flag" id="modelFlag">No model</span>
+            <button class="btn-soft disclosure-button" id="calibrationToggle" type="button"
+                    aria-controls="calibrationBody" aria-expanded="true" aria-label="Collapse calibration model">
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </div>
         </div>
-        <div class="panel-body stack">
+        <div class="panel-body stack" id="calibrationBody">
           <div class="profile-row">
             <label class="label">Sensor profile
               <select id="sensorProfile">
@@ -1144,32 +1228,40 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
             Upload image
           </button>
-          <button class="btn-soft btn-icon" type="button" id="fitImageBtn">
+          <button class="btn-soft btn-icon" type="button" id="fitImageBtn" aria-label="Fit image">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-            Fit image
+            Fit
           </button>
-          <button class="btn-soft btn-icon" type="button" id="centerSpotBtn" title="Click a paper spot to center it">Center spot</button>
+          <button class="btn-soft btn-icon" type="button" id="centerSpotBtn" title="Click a paper spot to center it" aria-label="Center spot" aria-pressed="false">Center</button>
         </div>
-        <div class="panel-body tight" style="padding-top: 8px; padding-bottom: 8px;">
-          <div class="row">
-            <label class="label">ROI measurement
-              <select id="roiMode">
-                <option value="source" selected>Original image pixels</option>
-                <option value="display">Displayed canvas pixels (legacy)</option>
-              </select>
-            </label>
-            <label class="label roi-control">ROI side (px)
-              <input type="number" id="roiSize" value="40" min="10" max="180" step="2">
-            </label>
+        <details class="roi-settings">
+          <summary>
+            <span>ROI settings</span>
+            <span id="roiSettingsSummary" class="roi-settings-value">Original pixels · 40 × 40 px</span>
+            <span class="chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="roi-settings-body tight">
+            <div class="row">
+              <label class="label">ROI measurement
+                <select id="roiMode">
+                  <option value="source" selected>Original image pixels</option>
+                  <option value="display">Displayed canvas pixels (legacy)</option>
+                </select>
+              </label>
+              <label class="label roi-control">ROI side (px)
+                <input type="number" id="roiSize" value="40" min="10" max="180" step="2">
+              </label>
+            </div>
+            <div class="compact-note" id="roiDescription">40 × 40 pixels from the original photo. Center spot mode helps position the ROI.</div>
+            <div class="compact-note" id="decodeStatus" role="status" aria-live="polite">Decoder: waiting for image.</div>
           </div>
-          <div class="compact-note" id="roiDescription">40 × 40 pixels from the original photo. Center spot mode helps position the ROI.</div>
-        <div class="compact-note" id="decodeStatus" role="status" aria-live="polite">Decoder: waiting for image.</div>
-        </div>
+        </details>
         <input type="file" id="imageInput" accept="image/*" class="hidden">
         <div class="telemetry">
           <div class="metric"><b>RGB</b><div class="rgb-table"><span id="rgbRMean" class="rgb-value channel-red rgb-empty"></span><span id="rgbGMean" class="rgb-value channel-green rgb-empty"></span><span id="rgbBMean" class="rgb-value channel-blue rgb-empty"></span><span class="rgb-sd-label">SD</span><span id="rgbRSd" class="rgb-sd-value channel-red rgb-empty"></span><span id="rgbGSd" class="rgb-sd-value channel-green rgb-empty"></span><span id="rgbBSd" class="rgb-sd-value channel-blue rgb-empty"></span></div></div>
           <div class="metric"><b>Signal<span id="signalTypeTag" class="signal-type-tag">(Avg RGB)</span></b><span id="signalMean" class="signal-value">-</span><small id="signalSd" class="signal-sd">SD -</small></div>
         </div>
+        <div id="roiSampleSlot"></div>
         <details class="rgb-bars">
           <summary><span>RGB bars</span><span class="mono">0-255</span></summary>
           <div class="rgb-bars-body">
@@ -1207,45 +1299,54 @@
           <span class="flag" id="sampleFlag">n=0</span>
         </div>
         <div class="panel-body stack">
-          <div class="recovery-panel">
-            <label class="label">Recovery calculation
-              <select id="recoveryMethod">
-                <option value="direct">Direct: measured / reference</option>
-                <option value="blank" selected>Blank-corrected: (spiked − blank) / added</option>
-              </select>
-            </label>
-            <div class="recovery-extra visible" id="blankRecoveryOptions">
-              <div class="row">
-                <label class="label">Measurement type
-                  <select id="sampleRole">
-                    <option value="spiked">Spiked / unknown sample</option>
-                    <option value="blank">Unspiked matrix blank</option>
-                  </select>
+          <details class="advanced recovery-settings">
+            <summary>Recovery settings</summary>
+            <div class="advanced-body">
+              <label class="label">Recovery calculation
+                <select id="recoveryMethod">
+                  <option value="direct">Direct: measured / reference</option>
+                  <option value="blank" selected>Blank-corrected: (spiked − blank) / added</option>
+                </select>
+              </label>
+              <div class="compact-note">For blank-corrected recovery, capture and store the unspiked water sample first. The matching blank is then available for the spiked sample. Negative apparent blank concentrations are kept for correction.</div>
+            </div>
+          </details>
+          <div id="desktopSampleSlot">
+            <div class="quick-sample-controls" id="quickSampleControls" role="group" aria-label="Sample capture">
+              <div class="quick-sample-header">
+                <div class="sample-role-buttons" id="blankRecoveryOptions" role="group" aria-label="Measurement type">
+                  <button type="button" data-sample-role="blank" aria-pressed="false">Unspiked blank</button>
+                  <button type="button" data-sample-role="spiked" aria-pressed="true">Spiked sample</button>
+                </div>
+                <span id="directSampleLabel" class="quick-sample-label hidden">Direct measurement</span>
+                <span class="flag" id="quickSampleCount" aria-label="Captured readings" aria-live="polite">n=0</span>
+                <select id="sampleRole" hidden aria-label="Current sample type">
+                  <option value="spiked">Spiked sample</option>
+                  <option value="blank">Unspiked matrix blank</option>
+                </select>
+              </div>
+              <div class="sample-fields quick-sample-fields">
+                <label class="label">Sample ID
+                  <input id="sampleId" value="Sample 1">
                 </label>
-                <label class="label">Saved blank group
-                  <select id="blankGroup"><option value="">Select matching blank...</option></select>
+                <label class="label" id="referenceConcField"><span id="referenceConcLabel">Added C (µM)</span>
+                  <input type="number" id="referenceConc" placeholder="enter added concentration" step="0.001">
                 </label>
               </div>
-              <div class="compact-note">Store three readings for each unspiked water sample first. Then select that saved blank for the corresponding spiked sample. Negative apparent blank concentrations are kept for correction.</div>
+              <label class="label" id="blankGroupField">Saved blank group
+                <select id="blankGroup"><option value="">Select matching blank...</option></select>
+              </label>
+              <div class="sample-actions">
+                <button class="btn-green btn-icon" type="button" id="captureSample">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15A8 8 0 1 0 9 19.4"/><path d="M15 19h6"/><path d="M18 16v6"/></svg>
+                  Capture
+                </button>
+                <button class="btn-amber btn-icon" type="button" id="storeGroup">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                  Store
+                </button>
+              </div>
             </div>
-          </div>
-          <div class="sample-fields">
-            <label class="label">Sample ID
-              <input id="sampleId" value="Sample 1">
-            </label>
-            <label class="label"><span id="referenceConcLabel">Added C (µM)</span>
-              <input type="number" id="referenceConc" placeholder="enter added concentration" step="0.001">
-            </label>
-          </div>
-          <div class="sample-actions">
-            <button class="btn-green btn-icon" type="button" id="captureSample">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15A8 8 0 1 0 9 19.4"/><path d="M15 19h6"/><path d="M18 16v6"/></svg>
-              Capture
-            </button>
-            <button class="btn-amber btn-icon" type="button" id="storeGroup">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
-              Store
-            </button>
           </div>
           <div class="sample-summary">
             <div class="sample-result">
@@ -1518,9 +1619,18 @@
     function refreshRecoveryUI() {
       const mode = currentRecoveryMethod();
       const role = currentSampleRole();
-      el("blankRecoveryOptions").classList.toggle("visible", mode === "blank");
-      el("blankGroup").disabled = role === "blank";
-      el("referenceConc").disabled = role === "blank";
+      const isBlank = role === "blank";
+      const useSavedBlank = mode === "blank" && !isBlank;
+      el("blankRecoveryOptions").classList.toggle("hidden", mode !== "blank");
+      el("directSampleLabel").classList.toggle("hidden", mode !== "direct");
+      el("blankGroupField").classList.toggle("hidden", !useSavedBlank);
+      el("referenceConcField").classList.toggle("hidden", isBlank);
+      el("referenceConcField").parentElement.classList.toggle("is-blank", isBlank);
+      el("blankGroup").disabled = !useSavedBlank;
+      el("referenceConc").disabled = isBlank;
+      document.querySelectorAll("[data-sample-role]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.sampleRole === role));
+      });
       el("referenceConcLabel").textContent = mode === "direct" ? `Reference C (${el("concentrationUnit").value})` : `Added C (${el("concentrationUnit").value})`;
       el("referenceConc").placeholder = mode === "direct" ? "optional reference" : role === "blank" ? "not used for blank" : "known added concentration";
       if (mode === "blank" && role === "blank") el("referenceConc").value = "";
@@ -1630,6 +1740,7 @@
       const sourceMode = el("roiMode").value === "source";
       const displayed = sourceMode && state.imageLoaded ? size * state.scale : size;
       el("roiBox").style.setProperty("--roi-size", Math.max(1, displayed) + "px");
+      el("roiSettingsSummary").textContent = (sourceMode ? "Original pixels" : "Canvas pixels") + " · " + size + " × " + size + " px";
       el("roiDescription").textContent = sourceMode
         ? `${size} × ${size} ORIGINAL photo pixels, independent of canvas zoom; for easy aiming, use Center spot.`
         : `${size} × ${size} DISPLAYED canvas pixels, as in the original Fe(III) analyzer. Zoom changes sampled image area.`;
@@ -1985,6 +2096,7 @@
 
     function renderSpots() {
       const body = el("spotRows");
+      el("quickSampleCount").textContent = "n=" + state.currentSpots.length;
       if (!state.currentSpots.length) {
         body.innerHTML = '<tr><td colspan="5">No spots captured.</td></tr>';
         setFlag(el("sampleFlag"), "n=0", "warn");
@@ -2256,7 +2368,7 @@
         state.x = canvas.width / 2 - sourceX * state.scale;
         state.y = canvas.height / 2 - sourceY * state.scale;
         state.centerSpotMode = false;
-        el("centerSpotBtn").textContent = "Center spot";
+        updateCenterButton();
         render();
         return;
       }
@@ -2295,18 +2407,56 @@
       refreshRecoveryUI(); saveLocalSession();
     });
     el("recoveryMethod").addEventListener("change", () => { refreshRecoveryUI(); saveLocalSession(); });
-    el("sampleRole").addEventListener("change", () => {
-      if (state.currentSpots.length && !confirm("Changing measurement type will clear the current unsaved readings. Continue?")) { el("sampleRole").value = "spiked"; return; }
-      if (state.currentSpots.length) { state.currentSpots = []; renderSpots(); }
-      refreshRecoveryUI(); saveLocalSession();
+    document.querySelectorAll("[data-sample-role]").forEach(button => {
+      button.addEventListener("click", () => {
+        const role = button.dataset.sampleRole;
+        if (currentRecoveryMethod() !== "blank" || role === currentSampleRole()) return;
+        if (state.currentSpots.length && !confirm("Changing measurement type will clear the current unsaved readings. Continue?")) return;
+        if (state.currentSpots.length) {
+          state.currentSpots = [];
+          renderSpots();
+        }
+        el("sampleRole").value = role;
+        refreshRecoveryUI();
+        saveLocalSession();
+      });
     });
     el("blankGroup").addEventListener("change", () => { updateGroupSummary(); saveLocalSession(); });
     el("sampleId").addEventListener("change", () => { refreshBlankGroups(""); updateGroupSummary(); saveLocalSession(); });
     el("roiMode").addEventListener("change", () => { updateRoiSize(); saveLocalSession(); });
+    function updateCenterButton() {
+      const button = el("centerSpotBtn");
+      button.setAttribute("aria-pressed", String(state.centerSpotMode));
+      button.textContent = state.centerSpotMode ? "Tap spot…" : "Center";
+    }
+
     el("centerSpotBtn").addEventListener("click", () => {
       state.centerSpotMode = !state.centerSpotMode;
-      el("centerSpotBtn").textContent = state.centerSpotMode ? "Click a spot…" : "Center spot";
+      updateCenterButton();
     });
+
+    el("calibrationToggle").addEventListener("click", event => {
+      const toggle = event.currentTarget;
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", expanded ? "Expand calibration model" : "Collapse calibration model");
+      el("calibrationBody").hidden = expanded;
+      toggle.closest(".calibration-panel").classList.toggle("is-collapsed", expanded);
+    });
+
+    // Keep one set of controls and one measurement state across layouts.
+    const singleColumn = window.matchMedia("(max-width: 1080px)");
+    function placeSampleControls() {
+      const controls = el("quickSampleControls");
+      const slot = el(singleColumn.matches ? "roiSampleSlot" : "desktopSampleSlot");
+      if (controls.parentElement !== slot) {
+        const focus = controls.contains(document.activeElement) ? document.activeElement : null;
+        slot.append(controls);
+        if (focus) focus.focus({preventScroll: true});
+      }
+    }
+    singleColumn.addEventListener("change", placeSampleControls);
+    placeSampleControls();
     el("exportSession").addEventListener("click", exportSession);
     el("importSessionBtn").addEventListener("click", () => el("importSessionFile").click());
     el("importSessionFile").addEventListener("change", async e => {
