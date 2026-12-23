@@ -30,12 +30,21 @@ The default Amiloride–Hg(II) profile enables quantitative analysis of fluoresc
 ## How to use
 
 1. Open the analyzer in a web browser.
-2. Select the appropriate sensor profile and verify the calibration parameters.
-3. Upload the original photograph and position the sensing spot within the ROI.
-4. Select **Capture** for each replicate measurement.
-5. Select **Store** to save the measurement group.
-6. For spike recovery analysis, select the corresponding unspiked sample and enter the added analyte concentration.
-7. Copy or download the analytical report.
+2. Select the appropriate sensor profile and verify the
+   analytical signal, calibration equation, concentration
+   range, and ROI settings.
+3. Upload the original photograph and position the sensing
+   spot within the ROI.
+4. For blank-corrected spike recovery, select **Unspiked blank**
+   and capture the replicate measurements of the unspiked sample.
+5. Select **Store** to save the blank group.
+6. Select **Spiked sample**, choose the corresponding
+   **Saved blank group**, and enter the added analyte
+   concentration in **Added C**.
+7. Capture the replicate measurements and select **Store**
+   to save the spiked sample group.
+8. Review the calculated concentrations, SD, RSD, and recovery.
+9. Copy or download the analytical report.
 
 ## Measurement settings
 
@@ -72,6 +81,32 @@ The **Original image pixels** mode maintains a fixed ROI size in the original ph
 The analyzer requests image decoding with `colorSpaceConversion: "none"` to minimize browser-dependent color conversion. RGB values may still vary between browser implementations.
 
 Users should verify RGB measurements using a reference image and maintain consistent imaging and analysis conditions for standards and samples.
+
+## Software dependencies
+
+The analyzer is implemented using HTML, CSS, and JavaScript
+and runs directly in a modern web browser.
+
+Excel export is supported by
+[SheetJS Community Edition](https://sheetjs.com/) (version 0.20.3),
+loaded from the official SheetJS CDN.
+
+If the Excel library is unavailable, the report can be
+exported in TSV format.
+
+## Research application
+
+The default amiloride–Hg(II) profile was developed for the
+analysis of fluorescent paper-based sensors for Hg(II)
+detection in water samples.
+
+The analyzer supports the determination of RGB-derived
+analytical signals, concentration estimation using linear
+calibration equations, and blank-corrected spike recovery
+calculations.
+
+Custom calibration parameters and analytical signals can
+also be configured for other chemical sensing applications.
 
 ## Related software
 
