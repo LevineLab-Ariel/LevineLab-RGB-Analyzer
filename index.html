@@ -1081,7 +1081,6 @@
             <label class="label">Sensor profile
               <select id="sensorProfile">
                 <option value="demo" selected>Synthetic demo</option>
-                <option value="fe">Fe(III) legacy</option>
                 <option value="custom">Custom / general</option>
               </select>
             </label>
@@ -1240,7 +1239,7 @@
               <label class="label">ROI measurement
                 <select id="roiMode">
                   <option value="source" selected>Original image pixels</option>
-                  <option value="display">Displayed canvas pixels (legacy)</option>
+                  <option value="display">Displayed canvas pixels</option>
                 </select>
               </label>
               <label class="label roi-control">ROI side (px)
@@ -1565,7 +1564,6 @@
     const SESSION_KEY = "levinelab_rgb_general_v3";
     const PROFILE_CONFIG = {
       demo: { name: "Synthetic demo", unit: "µM", signal: "r", k: -1, b: 150, min: 0, max: 100, r2: null, recovery: "blank", roi: "source", roiSize: 40 },
-      fe: { name: "Fe(III) paper sensor", unit: "mM", signal: "avgRGB", k: -4.2120, b: 82.561, min: 0, max: 10, r2: null, recovery: "direct", roi: "display", roiSize: 60 },
       custom: { name: "Custom sensor", unit: "µM", signal: "r", k: -1, b: 100, min: 0, max: 100, r2: null, recovery: "direct", roi: "display", roiSize: 60 }
     };
 
@@ -1648,15 +1646,17 @@
 
     function restorePayload(data) {
       if (!data || data.format !== "LevineLab RGB Analyzer session" || data.version !== 1 || !data.settings || !Array.isArray(data.storedGroups) || !Array.isArray(data.currentSpots) || !Array.isArray(data.standards)) throw new Error("Not a compatible session file");
-      // An explicitly imported older model keeps its calibration and measurements as a custom profile.
-      if (!Object.prototype.hasOwnProperty.call(PROFILE_CONFIG, data.settings.sensorProfile)) {
-        data.settings.sensorProfile = "custom";
-        if (data.model) data.model.profile = "custom";
-      }
-      const ids = Object.keys(data.settings);
-      ids.forEach(id => { const input = el(id); if (input && typeof data.settings[id] === "string") input.value = data.settings[id]; });
+      // Restored sessions keep their measurements and calibration when a preset is retired.
+      const hasProfile = profile => Object.prototype.hasOwnProperty.call(PROFILE_CONFIG, profile);
+      const retiredProfile = !hasProfile(data.settings.sensorProfile) ||
+        (data.model && !hasProfile(data.model.profile));
+      const settings = retiredProfile ? { ...data.settings, sensorProfile: "custom" } : data.settings;
+      Object.entries(settings).forEach(([id, value]) => {
+        const input = el(id);
+        if (input && typeof value === "string") input.value = value;
+      });
       state.mode = ["equation", "standards"].includes(data.appMode) ? data.appMode : "equation";
-      state.model = data.model || null;
+      state.model = retiredProfile && data.model ? { ...data.model, profile: "custom" } : data.model || null;
       state.standards = data.standards;
       state.currentSpots = data.currentSpots;
       state.storedGroups = data.storedGroups;
@@ -1743,7 +1743,7 @@
       el("roiSettingsSummary").textContent = (sourceMode ? "Original pixels" : "Canvas pixels") + " · " + size + " × " + size + " px";
       el("roiDescription").textContent = sourceMode
         ? `${size} × ${size} ORIGINAL photo pixels, independent of canvas zoom; for easy aiming, use Center spot.`
-        : `${size} × ${size} DISPLAYED canvas pixels, as in the original Fe(III) analyzer. Zoom changes sampled image area.`;
+        : `${size} × ${size} displayed canvas pixels. Zoom changes the area sampled in the original image.`;
       render();
     }
 
