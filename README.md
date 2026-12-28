@@ -8,10 +8,10 @@ Estimate analyte concentrations from photographs of paper-based chemical sensors
 
 Download the original [blank PNG](assets/demo-blank.png) and [spike PNG](assets/demo-spike.png) using the download icon on each image page. Use one capture per image for this digital check.
 
-1. Open the analyzer. Choose **Synthetic demo**, **R channel**, **Original image pixels**, and an ROI side of **40 px**. Check the coefficients below.
-2. Choose **Blank-corrected** and **Unspiked matrix blank**. Enter `Demo blank` as the **Sample ID**. Upload the blank PNG, click **Fit image**, then **Capture** and **Store**.
-3. Choose **Spiked / unknown sample**. Confirm that **Saved blank group** is set to `Demo blank`. Enter `Demo spike` as the **Sample ID** and `30` in **Added C (µM)**.
-4. Upload the spike PNG, click **Fit image**, then **Capture**. Check the displayed result and select **Store**. For both images, keep the entire square region of interest (ROI) inside the central disk.
+1. Open the analyzer. Choose **Synthetic demo** and **R channel** in **Calibration Model**. Open **ROI settings** and confirm **Original image pixels** and an ROI side of **40 px**. Check the coefficients below.
+2. In **Recovery settings**, choose **Blank-corrected**, then select **Unspiked blank** in the sample controls. Enter `Demo blank` as the **Sample ID**. Upload the blank PNG, click **Fit**, then **Capture** and **Store**.
+3. Select **Spiked sample**. Enter `Demo spike` as the **Sample ID** and `30` in **Added C (µM)**, then choose `Demo blank` under **Saved blank group**.
+4. Upload the spike PNG, click **Fit**, then **Capture**. Check the displayed result and select **Store**. For both images, keep the entire square region of interest (ROI) inside the central disk.
 
 | Digital input | Mean R, G, B | Expected apparent C |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The preset equation predicts a blank-corrected concentration of **28.000 µM** a
 
 ## Analyze experimental samples
 
-Select **Custom / general**, enter a validated calibration and click **Activate**, or fit measured standards. Select your sampling settings and **Blank-corrected** recovery. For each sample, measure three independent unspiked strips and store them as a blank group. Select that group for the corresponding spiked replicates. Use the mean apparent concentrations of the two groups in the same units as the added concentration.
+Select **Custom / general**, enter a validated calibration and click **Activate**, or fit measured standards. Select your sampling settings and choose **Blank-corrected** under **Recovery settings**. For each sample, measure three independent unspiked strips and store them as a blank group. Select that group for the corresponding spiked replicates. Use the mean apparent concentrations of the two groups in the same units as the added concentration.
 
 `Spike recovery (%) = 100 × (C_spiked − C_unspiked) / C_added`
 
@@ -41,7 +41,7 @@ The analyzer flags extrapolations and retains negative apparent blank values for
 
 Download the Excel report or copy the TSV. If the Excel library is unavailable, the download defaults to TSV. **Export session** saves settings and measurements as JSON.
 
-Previous browser sessions are kept separately. If available, choose **Download previous local session** under **Session backup and restore** to recover an older session. Only import your own saved files and check the calibration before measuring.
+Previous browser sessions are kept separately. Under **Session backup and restore**, download an available backup with **Download previous demo session (.json)** or **Download older local session (.json)**, then use **Import session (.json)** to restore it. Only import your own saved files and check the calibration before measuring.
 
 ## Credits
 
